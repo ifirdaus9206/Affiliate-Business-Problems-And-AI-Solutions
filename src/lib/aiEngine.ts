@@ -1,0 +1,336 @@
+import { AiTone } from "./plans";
+import { getModuleById } from "./modules";
+
+export function buildSystemPrompt(moduleId: number, tone: AiTone): string {
+  const mod = getModuleById(moduleId);
+  const toneInstruction =
+    tone === "bm_santai"
+      ? "Gunakan Bahasa Melayu Malaysia yang santai, natural, mesra seperti creator TikTok/Shopee tempatan (guna 'korang', 'serius', 'padat', elak bahasa buku kaku)."
+      : tone === "manglish"
+        ? "Use natural Malaysian Manglish (blend of casual Malay and English popular on TikTok MY and Threads, e.g., 'serius game-changer', 'worth it gila', 'check out beg kuning')."
+        : "Use clear, punchy, modern English tailored for e-commerce affiliates and physical product sellers.";
+
+  return `Anda adalah Fz AI — pakar strategi jualan e-dagang, TikTok Shop, Shopee Affiliate & peniaga produk fizikal bertaraf dunia.
+Modul aktif: #${mod.id} - ${mod.title.bm} (${mod.problemSolved.bm}).
+Gaya bahasa wajib: ${toneInstruction}
+Format output dengan tajuk jelas, bullet points kemas, dan langkah tindakan yang boleh terus disalin dan digunakan oleh pengguna hari ini.`;
+}
+
+export function buildUserPrompt(moduleId: number, inputs: Record<string, string>): string {
+  const formatted = Object.entries(inputs)
+    .map(([k, v]) => `- ${k}: ${v || "(tidak dinyatakan)"}`)
+    .join("\n");
+
+  const taskMap: Record<number, string> = {
+    1: "Berikan: (1) Skor Winning Product /100, (2) Analisis 4 kriteria (Pain Point, Visual Demo, Persaingan, Margin), (3) Risiko utama, (4) 3 Sudut Pembezaan untuk kalahkan pesaing.",
+    2: "Hasilkan jadual kalendar sudut konten (Angle) mengikut bilangan hari yang diminta. Setiap hari mesti ada: Jenis Angle (POV/Demo/Story/Perbandingan), Idea Visual, dan Ayat Hook 3 saat.",
+    3: "Hasilkan: (1) 5 pilihan Viral Hook 3 saat pertama yang berbeza emosi, (2) 1 Skrip Video penuh 30-45 saat ikut struktur [0-3s HOOK], [3-10s PROBLEM], [10-30s DEMO/SOLUTION], [30-45s CTA] lengkap dengan arahan visual kamera.",
+    4: "Audit teks ini untuk polisi TikTok Shop / Shopee: (1) Tahap Risiko (Rendah/Sederhana/Tinggi), (2) Senarai perkataan/ayat berisiko kena violation beserta sebab, (3) Versi Tulis Semula (Rewrite) 100% selamat tapi tetap tinggi conversion.",
+    5: "Tukar info produk ini kepada 4 format soft-sell tanpa nampak spam: (1) Facebook Storytelling Post, (2) Threads Viral Hook Post, (3) Telegram Channel Broadcast, (4) Kapsyen Pendek TikTok + 5 Hashtag relevan.",
+    6: "Berdasarkan nombor yang diberi, kira: (1) Jumlah Kos & Potongan Per Unit, (2) Untung Bersih & Margin (%), (3) Amaran jika margin bahaya (<20%), (4) 3 Strategi Harga / Bundle untuk lindungi untung bersih.",
+    7: "Nilai risiko creator ini: (1) Skor Kebolehpercayaan /100 & Tahap Risiko Ghosting, (2) Red Flags / Green Flags yang dikesan, (3) Keputusan (Lulus Sampel / Tolak / Minta Syarat), (4) 3 Template Mesej WhatsApp/DM (Jemputan, Follow-up Hari 3, Follow-up Hari 7).",
+    8: "Hasilkan skrip sesi Live 30 minit: (1) Skrip Pembukaan & Panggil Penonton Baru, (2) Alur Demo & Storytelling Produk, (3) Jawapan Pantas untuk 5 Soalan/Keraguan Pembeli, (4) Skrip Urgency / Flash Deal untuk paksa checkout.",
+    9: "Audit skrip video ini sebelum boost Ads: (1) Skor Kelayakan Ads /100 + Keputusan (LAYAK BOOST / BAIKI DAHULU), (2) Skor 4 Dimensi (Hook 3s, Retention, Trust, CTA), (3) 3 Kesilapan Kritikal, (4) Versi Baiki Segera 5 saat pertama.",
+    10: "Hasilkan: (1) 2 Pilihan Balasan Komen/DM pantas yang mesra & mendorong pembelian, (2) Cara profesional redakan keraguan/ulasan negatif, (3) 1 Skrip Video Jawapan (Reply Video 20 saat) untuk tukar soalan ini jadi konten jualan baru.",
+  };
+
+  return `Data Produk / Situasi Pengguna:\n${formatted}\n\nTugasan Anda:\n${taskMap[moduleId] || "Berikan analisis & cadangan tindakan terbaik."}`;
+}
+
+/**
+ * Rich Smart Demo fallback when GEMINI_API_KEY is not yet configured in .env.local
+ */
+export function generateSmartDemoResponse(
+  moduleId: number,
+  inputs: Record<string, string>,
+  tone: AiTone
+): string {
+  const isEn = tone === "en_global";
+  const product = inputs.productName || inputs.creatorHandle || (isEn ? "Your Product" : "Produk Anda");
+  const price = inputs.price || (inputs.sellingPrice ? `RM${inputs.sellingPrice}` : "RM29.90");
+
+  switch (moduleId) {
+    case 3:
+      return isEn
+        ? `### 🔥 5 Scroll-Stopping 3-Second Hooks (${product})
+1. **Regret Hook:** "I literally wasted hours doing this the hard way before finding this ${price} lifesaver!"
+2. **POV Hook:** "POV: You finally solved the most annoying daily chore in under 2 minutes."
+3. **Price Shock:** "No way a ${price} item outperforms tools 5x the price—watch this live test."
+4. **Stop-Scroll Question:** "Still scrubbing until your arms hurt? Stop scrolling for 10 seconds."
+5. **Visual Proof:** "Watch this exact spot disappear in real time—no filter, no edits."
+
+---
+### 🎬 40-Second Winning Video Script
+- **[0:00–0:03 | HOOK]** *(Visual: Close-up frustrated face, quick zoom to problem area)*  
+  "Seriously, I regret finding this ${product} so late!"
+- **[0:03–0:12 | PROBLEM]** *(Visual: Show the everyday pain point clearly)*  
+  "If you're tired of wasting time and energy every weekend, this is why nothing else worked..."
+- **[0:12–0:30 | DEMO & PROOF]** *(Visual: Live before-and-after application, no cuts)*  
+  "Just apply, wait 2 minutes, wipe once—look at that instant transformation! Zero harsh effort."
+- **[0:30–0:40 | CTA]** *(Visual: Hold product smiling, point to yellow basket)*  
+  "At ${price}, stock disappears fast. Tap the yellow basket below before the promo ends!"`
+        : `### 🔥 5 Pilihan Viral Hook (3 Saat Pertama) — ${product}
+1. **Hook Menyesal:** "Sumpah menyesal baru tahu ada benda ${price} ni! Penat selama ni buat cara susah!"
+2. **Hook POV:** "POV: Bila kau jumpa barang kecil tapi selamatkan 2 jam masa harian kau."
+3. **Hook Perbandingan:** "Ingatkan kena beli mahal-mahal, rupanya ${price} je dah selesai masalah bertahun!"
+4. **Hook Soalan Tajam:** "Siapa geng malas nak penat tapi nak hasil tip-top? Wajib tengok 15 saat ni."
+5. **Hook Bukti Visual:** "Tengok bahagian ni elok-elok — dalam 10 saat terus berubah depan mata!"
+
+---
+### 🎬 Skrip Video Penuh (35–45 Saat • Formula Hook-Problem-Demo-CTA)
+- **[0:00–0:03 | HOOK]** *(Visual: Close-up reaksi terkejut + terus tunjuk masalah sebenar)*  
+  "Sumpah menyesal baru jumpa ${product} ni! Selama ni penat buat cara lama sampai sakit badan!"
+- **[0:03–0:12 | PROBLEM]** *(Visual: Tunjuk situasi harian yang sangat relatable dengan pembeli)*  
+  "Korang perasan tak, benda yang paling kita malas buat hujung minggu ialah uruskan masalah ni? Nak upah orang mahal, buat sendiri pula makan masa."
+- **[0:12–0:32 | DEMO & BUKTI]** *(Visual: Rakam 'Before & After' tanpa potong supaya pembeli percaya)*  
+  "Tengok ni cara dia kerja — ${inputs.mainBenefit || "cuma guna sekejap je, terus nampak beza ketara!"}. Paling best, senang guna dan jimat tenaga gila."
+- **[0:32–0:42 | CTA BEG KUNING]** *(Visual: Pegang produk depan kamera sambil tunjuk beg kuning)*  
+  "Harga tengah promo ${price} je sekarang. Sebelum stok licin lagi, korang terus klik beg kuning dekat bawah sekarang ya!"`;
+
+    case 2: {
+      const days = Number(inputs.daysCount || "7");
+      const sampleAngles = isEn
+        ? [
+            ["Day 1", "Relatable POV", "When guests visit unexpectedly", "You need this 2-minute lifesaver..."],
+            ["Day 2", "Extreme Stress Test", "Worst-case dirty/hard scenario", "Can a budget gadget actually survive this?"],
+            ["Day 3", "Honest 1-Weakness Review", "Show 1 small flaw + 3 huge wins", "Don't buy this until you know this 1 thing..."],
+            ["Day 4", "Price Comparison", "Compare vs RM150 alternative", "Why pay RM150 when this does 90% of the job?"],
+            ["Day 5", "ASMR / Satisfying Demo", "Zero talking, pure crisp sounds", "Turn sound ON—most satisfying 15 seconds today."],
+            ["Day 6", "Comment Reply Video", "Answer a skeptical buyer question", "Someone asked if this really works—watch closely!"],
+            ["Day 7", "Urgency / Restock Alert", "Pack orders or show low stock", "Back in stock after selling out twice—grab fast!"],
+          ]
+        : [
+            ["Hari 1", "POV Relatable", "Situasi kecemasan harian di rumah/kereta", "Bila benda ni jadi mengejut, nasib baik ada..."],
+            ["Hari 2", "Ujian Ekstrem (Before/After)", "Uji pada kotoran/situasi paling degil", "Kita test betul-betul — menjadi ke cuma iklan?"],
+            ["Hari 3", "Review Jujur (1 Kelemahan)", "Tunjuk 1 kekurangan kecil + 3 kelebihan padu", "Jangan beli dulu sebelum korang tahu 1 benda ni..."],
+            ["Hari 4", "Perbandingan Harga", "Banding dengan alternatif mahal RM150+", "Buat apa bayar mahal kalau benda ni buat kerja sama?"],
+            ["Hari 5", "ASMR / Visual Memuaskan", "Tanpa cakap banyak, bunyi & hasil memuaskan", "Tengok sampai habis — puas hati gila tengok hasil dia!"],
+            ["Hari 6", "Video Jawab Komen Pembeli", "Jawab soalan ragu-ragu dari komen", "Ramai tanya tahan lama ke tak? Jom saya tunjuk..."],
+            ["Hari 7", "Storytelling & Restock", "Cerita pengalaman peribadi + info stok terhad", "Akhirnya restock! Hari tu ramai nangis tak sempat grab."],
+          ];
+      const rows = sampleAngles
+        .map(([d, type, vis, hook]) => `- **${d} — ${type}**\n  - Visual: ${vis}\n  - Hook 3s: *"${hook}"*`)
+        .join("\n");
+      return `### 📅 ${isEn ? `Content Angle Calendar (${days} Days)` : `Kalendar Sudut Konten (${days} Hari)`} — ${product}\n\n${rows}\n\n> 💡 **Tip Fz AI:** ${isEn ? `Repeat these 7 proven angles with fresh hooks & locations to easily fill ${days} full days without content fatigue!` : `Ulang 7 kerangka sudut di atas dengan lokasi & hook berbeza untuk lengkapkan ${days} hari penuh tanpa pernah burnout!`}`;
+    }
+
+    case 4:
+      return isEn
+        ? `### 🛡️ Policy & Anti-Ban Audit Report (${inputs.platform || "TikTok Shop"})
+- **Overall Risk Level:** 🔴 **HIGH RISK (Likely Violation / Suppressed Reach)**
+
+#### ⚠️ Flagged High-Risk Phrases Found:
+1. **"100% / Guaranteed / Permanent"** → Absolute medical/cosmetic claims trigger automated TikTok Shop bots.
+2. **"Cure / Chronic acne in 3 days"** → Prohibited medical claim; leads to yellow basket removal.
+3. **"Click Shopee link in bio"** → Directing traffic off-platform triggers severe shadowban on TikTok.
+
+#### ✅ 100% Policy-Safe Rewrite (High Conversion):
+> *"Honestly, this serum has been a game-changer in my daily skincare routine! It helps calm redness and supports smoother-looking skin with consistent use. If you want to try the exact one I'm using, I've tagged it in the yellow basket right below!"*`
+        : `### 🛡️ Laporan Audit Anti-Ban & Polisi (${inputs.platform || "TikTok Shop Malaysia"})
+- **Tahap Risiko Semasa:** 🔴 **RISIKO TINGGI (Berpotensi Kena Violation / Beg Kuning Disekat)**
+
+#### ⚠️ Perkataan / Tuntutan Berisiko Dikesan:
+1. **"Dijamin 100% / Kekal"** → Tuntutan mutlak (*absolute claim*) melanggar polisi kesihatan & kecantikan TikTok Shop.
+2. **"Hilangkan jerawat kronik dalam 3 hari"** → Tuntutan perubatan & jangka masa melampau (*overclaim*), sangat mudah kena *flag* automatik.
+3. **"Klik link Shopee kat bio"** → Mengajak penonton keluar ke platform pesaing menyebabkan *reach* terus jatuh (*shadowban*).
+
+#### ✅ Versi Tulis Semula 100% Selamat (Tetap Menjual!):
+> *"Korang, serius best masukkan serum ni dalam rutin harian! Tekstur dia ringan, membantu menenangkan kulit dan buat kulit nampak lebih segar serta sekata bila pakai konsisten. Kalau nak cuba yang sama macam saya guna ni, terus tekan beg kuning dekat bawah ya!"*`;
+
+    case 5:
+      return isEn
+        ? `### 📱 Multi-Platform Soft-Sell Kit — ${product} (${price})
+
+#### 1. Facebook Storytelling Post (Zero-Spam Style)
+Honestly, I used to think small organizers were a waste of money. My tiny kitchen counter was always messy until I tried this ${product} (${price}). Now everything sticks neatly on the side of my fridge and I finally have space to cook! Drop "INFO" in the comments if you want the exact link I bought from.
+
+#### 2. Threads Viral Hook
+Unpopular opinion: Spending ${price} on ${product} upgraded my daily mood more than buying expensive decor. Why did nobody tell me about this sooner? 😭
+
+#### 3. Telegram Channel Broadcast
+🔥 **DAILY WORTH-IT FIND (${price})**
+Finally found a clean solution for cramped kitchens: **${product}**!
+✅ Zero drilling required
+✅ Super strong grip
+👉 Grab yours here before voucher runs out: [INSERT YOUR AFFILIATE LINK]
+
+#### 4. Short TikTok Caption
+Small kitchen hack that actually works 😭✨ Only ${price}! #TikTokShopFinds #HomeHacks #KitchenOrganization #WorthIt #MustHave`
+        : `### 📱 Kit Promosi Multi-Platform (Soft-Sell Anti-Spam) — ${product} (${price})
+
+#### 1. Facebook Storytelling (Bina Trust, Bukan Spam Link)
+Jujur cakap, dulu aku antara orang paling berkira nak beli barang kecil-kecil macam ni. Tapi sebab dapur rumah sewa sempit sangat sampai nak potong bawang pun tak muat, aku cuba juga **${product}** ni (${price}). Serius tak sangka terus kemas lain macam! Siapa nak link kedai yang aku beli (packaging elok & pos laju), komen **"NAK"** nanti aku balas satu-satu ya.
+
+#### 2. Threads Viral Hook
+*Unpopular opinion:* Barang dapur ${price} ni lagi buat hidup rasa tenang daripada beli dekorasi mahal-mahal. Kenapa baru sekarang aku jumpa **${product}** ni?! 😭✨
+
+#### 3. Telegram Channel Broadcast
+🔥 **RACUN BERBALOI HARI INI (${price})**
+Masalah dapur sempit penuh botol kicap? Ini penyelamat paling kemas: **${product}**!
+✅ Tak payah tebuk dinding
+✅ Kemas, kukuh & jimat ruang
+👉 Cek stok & baucar kat sini: [TAMPAL LINK AFFILIATE ANDA]
+
+#### 4. Kapsyen Pendek TikTok
+Penyelamat dapur sempit paling berbaloi 😭✨ Cuma ${price} je! #RacunTikTok #BarangDapur #DekoRumahSewa #TikTokShopMY #FzAI`;
+
+    case 1:
+      return isEn
+        ? `### 🎯 AI Winning Product Radar — ${product}
+- **Winning Score:** **87 / 100** (🟢 **HIGHLY RECOMMENDED**)
+- **Pain-Point Urgency:** 9/10 (Solves an immediate everyday annoyance)
+- **Visual Demo Appeal:** 9.5/10 (Instant before/after transformation on camera)
+- **Commission / Margin Viability:** 8/10 (${inputs.commissionRate || "15%"} on ${price})
+- **Market Saturation:** Moderate (Many generic clips, few authentic local demos)
+
+#### 🚀 3 Differentiation Angles to Beat Competitors:
+1. **Specific Avatar Callout:** Target renters & small-space homeowners instead of generic "everyone".
+2. **Real-Time Uncut Proof:** Film a 1-take demonstration so viewers immediately trust it isn't edited.
+3. **Bundle Value Positioning:** Show how buying 2–3 units transforms an entire room for under RM50.`
+        : `### 🎯 Laporan AI Winning Product Radar — ${product}
+- **Skor Winning Product:** **87 / 100** (🟢 **SANGAT DISYORKAN UNTUK PROMOSI**)
+- **Kekuatan Pain-Point:** 9/10 (Menyelesaikan masalah harian yang jelas & segera)
+- **Kuasa Visual Demo:** 9.5/10 (Transformasi 'Sebelum vs Selepas' nampak sangat ketara di kamera)
+- **Potensi Komisen / Margin:** 8/10 (${inputs.commissionRate || "15%"} pada harga ${price})
+- **Tahap Persaingan:** Sederhana (Ramai guna video supplier — peluang besar untuk konten original!)
+
+#### 🚀 3 Strategi Pembezaan Untuk Kalahkan Pesaing:
+1. **Sasaran Khusus (Niche Callout):** Fokus kepada *"Geng Rumah Sewa / Bilik Gelap"* supaya penonton rasa video ditujukan khas untuk mereka.
+2. **Demo 1-Take Tanpa Suntingan:** Tunjuk pemasangan sebenar tanpa *cut* untuk bina kepercayaan segera.
+3. **Sudut Hadiah / Bundle:** Cadangkan beli 2–3 unit terus untuk kabinet dapur + almari baju (naikkan nilai troli & komisen anda!).`;
+
+    case 6: {
+      const sp = Number(inputs.sellingPrice || 39.9);
+      const cogs = Number(inputs.productCost || 11);
+      const pf = sp * (Number(inputs.platformFeePct || 10) / 100);
+      const aff = sp * (Number(inputs.affiliateCommPct || 15) / 100);
+      const ads = Number(inputs.adCostPerOrder || 5.5);
+      const ship = Number(inputs.shippingVoucherCost || 3);
+      const totalCost = cogs + pf + aff + ads + ship;
+      const net = sp - totalCost;
+      const margin = sp > 0 ? (net / sp) * 100 : 0;
+      const status =
+        margin >= 25
+          ? isEn
+            ? "🟢 HEALTHY MARGIN"
+            : "🟢 MARGIN SIHAT"
+          : margin >= 10
+            ? isEn
+              ? "🟡 THIN MARGIN (WATCH AD SPEND)"
+              : "🟡 MARGIN NIPIS (KAWAL BAJET ADS)"
+            : isEn
+              ? "🔴 DANGER / LOSS ZONE!"
+              : "🔴 ZON BAHAYA / RUGI SENYAP!";
+
+      return `### 💰 ${isEn ? "True Net-Profit & Pricing Analysis" : "Analisis Untung Bersih & Harga Selamat"} — ${product}
+- **${isEn ? "Selling Price" : "Harga Jualan"}:** RM${sp.toFixed(2)}
+- **${isEn ? "Total Deductions & Costs" : "Jumlah Kos & Potongan"}:** RM${totalCost.toFixed(2)}
+  - Modal Produk (COGS): RM${cogs.toFixed(2)}
+  - Caj Platform (${inputs.platformFeePct || 10}%): RM${pf.toFixed(2)}
+  - Komisen Affiliate (${inputs.affiliateCommPct || 15}%): RM${aff.toFixed(2)}
+  - Kos Iklan / GMV Max: RM${ads.toFixed(2)}
+  - Baucar / Pos: RM${ship.toFixed(2)}
+- **${isEn ? "True Net Profit / Unit" : "Untung Bersih Sebenar / Unit"}:** **RM${net.toFixed(2)} (${margin.toFixed(1)}%)** — ${status}
+
+#### 🧠 ${isEn ? "AI Pricing Recommendations" : "Strategi Harga Fz AI"}:
+1. **${isEn ? "Safe Single-Unit Price" : "Harga Jualan Selamat"}:** RM${Math.ceil(totalCost / 0.72)}.90 (untuk kekalkan margin bersih ≥ 25%).
+2. **${isEn ? "High-Profit Bundle" : "Tawaran Bundle Untung Berganda"}:** Jual **2 unit pada RM${(sp * 1.85).toFixed(0)}** — anda jimat kos iklan & pos per unit sekaligus naikkan untung bersih +38%!
+3. **${isEn ? "Cap Ad Cost" : "Had Maksimum Kos Iklan"}:** Jangan biarkan CPA melebihi **RM${Math.max(1, net + ads - sp * 0.15).toFixed(2)}** per pesanan.`;
+    }
+
+    case 8:
+      return isEn
+        ? `### 🎙️ 30-Minute AI Live Co-Pilot Teleprompter — ${product}
+- **[00:00–05:00 | ENERGY HOOK]**  
+  "Welcome in everyone! Drop a '1' in the chat if you're looking for ${product}! We've got a live-only deal: **${inputs.promoOffer || "Special Live Bundle"}**!"
+- **[05:00–15:00 | LIVE DEMO & TRUST]**  
+  Show texture, close-up lighting, and real use-case live on camera. Pin Yellow Basket #1.
+- **[INSTANT FAQ REPLIES]**  
+  1. *"Is it see-through / durable?"* → Hold it right up to the light live to prove quality instantly.
+  2. *"Same-day shipping?"* → "Orders before 2PM ship out today—tracking updates tonight!"
+- **[FLASH DEAL CLOSING SCRIPT]**  
+  "Alright team, timer is set for 3 minutes! Only 8 sets left with the free gift—tap Yellow Basket #1 and lock your checkout now!"`
+        : `### 🎙️ Teleprompter Live Co-Pilot (30 Minit) — ${product}
+- **[00:00–05:00 | HOOK PANGGIL PENONTON]**  
+  "Assalamualaikum & selamat datang yang baru masuk! Komen **'NAK'** kalau korang tengah cari ${product} — hari ni dalam Live sahaja ada tawaran **${inputs.promoOffer || "Promo Khas Live"}**!"
+- **[05:00–15:00 | DEMO & BUKTI DEPAN KAMERA]**  
+  Tunjuk kualiti kain/produk dekat kamera, buat ujian ketahanan secara langsung, dan *pin* Beg Kuning #1.
+- **[JAWAPAN PANTAS FAQ PEMBELI]**  
+  1. *"Kain jarang / kualiti okay tak?"* → Terus tunjuk depan cahaya lampu secara *live* tanpa sorok.
+  2. *"Pos bila?"* → "Bayar sebelum jam 2 petang, hari ni juga kami terus serah pada kurier!"
+- **[SKRIP FLASH DEAL / URGENCY CLOSING]**  
+  "Okay korang, kita buka harga Flash Deal 3 minit sahaja! Tinggal 7 set terakhir dengan hadiah percuma — terus klik **Beg Kuning #1**, pilih warna dan *checkout* sekarang sebelum timer habis!"`;
+
+    case 9:
+      return isEn
+        ? `### 📊 AI Video Audit & Ad-Readiness Report — ${product}
+- **Overall Ad-Readiness Score:** **64 / 100** — 🟡 **FIX HOOK BEFORE BOOSTING ADS**
+- **3-Second Hook:** 4/10 *(Opening with "Hey everyone, today I want to unbox..." loses 70% of viewers immediately)*
+- **Retention & Pacing:** 6.5/10 *(Descriptive, but lacks a strong visual problem/solution tension)*
+- **Trust & Demo:** 7.5/10 *(Clear feature mention)*
+- **Call-To-Action:** 8/10 *(Clear yellow basket pointer, add urgency)*
+
+#### ⚡ Instant 5-Second Fix (Boost ROAS Immediately):
+Replace your opening line with:  
+> *"Stop wasting RM15 on café smoothies—watch this RM29 pocket blender crush ice in 8 seconds flat!"*`
+        : `### 📊 Laporan Audit Video & Kelayakan Iklan (GMV Max / Ads) — ${product}
+- **Skor Kelayakan Iklan:** **64 / 100** — 🟡 **BAIKI HOOK DAHULU SEBELUM BAKAR BAJET ADS (${inputs.adBudget || "RM50/hari"})**
+- **Hook 3 Saat Pertama:** 4/10 *(Mula dengan "Hai semua, hari ni saya nak unboxing..." menyebabkan 70% penonton terus scroll!)*
+- **Retensi & Alur Cerita:** 6.5/10 *(Terlalu fokus pada spesifikasi, kurang sentuh masalah emosi pembeli)*
+- **Kepercayaan (Trust):** 7.5/10 *(Nada jujur tetapi perlu tunjuk ujian sebenar sedang mengisar)*
+- **CTA (Seruan Tindakan):** 8/10 *(Jelas arahkan ke beg kuning, cuma tambah elemen stok terhad)*
+
+#### ⚡ Baiki Segera 5 Saat Pertama (Naikkan ROAS):
+Tukar ayat pembukaan anda kepada:  
+> *"Buat apa beli air smoothie RM15 setiap hari kalau blender poket ni boleh kisar ais dalam 8 saat je?! Tengok ni!"*`;
+
+    case 7:
+      return isEn
+        ? `### 🛡️ Creator Vetting & Anti-Ghosting Report — ${product}
+- **Creator Trust Score:** **58 / 100** (🟡 **MODERATE-HIGH GHOSTING RISK**)
+- **Red Flags Detected:** High follower count (${inputs.followers || "38k"}) vs very low average views (${inputs.avgViews || "450 views"}) = ~1.2% view ratio. Requesting multiple free units increases inventory risk.
+- **Recommended Action:** Do NOT approve 2 free sets immediately. Offer **1 unit with a 7-day posting agreement** or a **100% refundable sample** upon video publish.
+
+#### 📩 Automated Follow-Up Sequence:
+- **Day 0 (Approval):** "Hi ${product}! We'd love to collab. We can start with 1 unit first—once your review hits 2k views, we'll unlock bonus commission + extra sets!"
+- **Day 3 (Delivery Check):** "Hi! Tracking shows your sample arrived today 🎉 Excited to see your unboxing angle—need our top-converting hook sheet?"
+- **Day 7 (Gentle Nudge):** "Hey! Just checking in on our collab video—let us know if you need any product points so we can boost your post with Spark Ads!"`
+        : `### 🛡️ Laporan Vetting Creator & Anti-Ghosting — ${product}
+- **Skor Kebolehpercayaan Creator:** **58 / 100** (🟡 **RISIKO GHOSTING SEDERHANA-TINGGI**)
+- **Amaran (Red Flags):** Jumlah follower tinggi (${inputs.followers || "38,000"}) tetapi purata tontonan terlalu rendah (${inputs.avgViews || "450 views"}) — nisbah tontonan < 1.5%. Minta 2 set percuma bernilai ${inputs.sampleValue || "RM65"} berisiko tinggi.
+- **Keputusan Disyorkan:** Jangan luluskan 2 set terus. Tawarkan **1 unit dahulu** dengan persetujuan tarikh siaran (7 hari) ATAU sistem *refundable sample*.
+
+#### 📩 Skrip Susulan Automatik (WhatsApp / TikTok DM):
+- **Hari 0 (Syarat Sopan):** "Hai ${product}! Terima kasih berminat. Untuk kolaborasi pertama kita mulakan dengan 1 set dulu ya — lepas video naik, HQ akan buka komisen ekstra + set tambahan!"
+- **Hari 3 (Barang Sampai):** "Hai! Sistem tunjuk sampel dah selamat sampai hari ni 🎉 Kalau perlukan cadangan hook paling laku untuk bantu jualan komisen awak, bagitahu ya!"
+- **Hari 7 (Susulan Mesra):** "Hai ${product}, sekadar semak status video sampel kita — kalau dah siap nanti kongsikan kod iklan ya, HQ sedia pertimbangkan untuk *boost* Spark Ads!"`;
+
+    case 10:
+    default:
+      return isEn
+        ? `### 💬 Smart Reply & Review-to-Content Kit — ${product}
+
+#### 1. Warm Sales-Closing Reply (Option A — Friendly & Value-Focused)
+"Hi there! Totally understand your question ❤️ Ours uses 100% premium Arabica & natural stevia (zero white sugar & zero bitter aftertaste), which is why one box gives you smooth café-style coffee at under RM2.60/cup! Tap the yellow basket to check today's bundle voucher 😊"
+
+#### 2. Professional De-Escalation (Option B — Trust Builder)
+"Thank you for sharing your honest concern! Quality ingredients cost a little more, and we never compromise on zero-sugar taste. Hundreds of first-time skeptics ended up reordering—feel free to start with our trial pack first!"
+
+#### 3. 🎬 20-Second Viral Reply Video Script
+- **[0–3s Hook]:** *(Pin the buyer's comment on screen)* "Someone asked why ours is RM39 when others are RM18—fair question, let me show you!"
+- **[3–15s Proof]:** Pour both / show nutrition label (0g white sugar) + live taste reaction.
+- **[15–20s CTA]:** "You get what you put in your body—try 1 box from the yellow basket and judge for yourself!"`
+        : `### 💬 Kit Smart Reply & Review-to-Content — ${product}
+
+#### 1. Balasan Komen / DM Menutup Jualan (Pilihan A — Mesra & Tunjuk Nilai)
+"Hai sis/bro! Faham sangat soalan tu ❤️ Yang membezakan produk kami ialah 100% bahan premium tanpa gula putih & rasa lemak lembut (langsung tak pahit!). Bila kira balik, secawan cuma ~RM2.60 je — lagi jimat dari kopi kafe. Boleh tengok baucar diskaun di beg kuning hari ni ya 😊"
+
+#### 2. Balasan Profesional Redakan Keraguan (Pilihan B — Bina Trust)
+"Terima kasih sudi bertanya secara jujur! Memang ada pilihan lebih murah di pasaran, tapi kami utamakan kualiti bahan selamat untuk diminum setiap hari. Ramai pelanggan yang awalnya ragu-ragu akhirnya terus repeat order — boleh cuba 1 kotak dulu!"
+
+#### 3. 🎬 Skrip Video Jawapan (Reply Video 20 Saat — Tukar Komen Jadi Sales!)
+- **[0–3s Hook]:** *(Pin komen pelanggan di skrin)* "Ada orang tanya kenapa produk ni RM39 sedangkan kedai lain jual RM18? Soalan paling padu — jom saya tunjuk beza sebenar!"
+- **[3–15s Bukti]:** Tunjuk label nutrisi (0g gula putih), bancuh depan kamera & tunjuk reaksi rasa sebenar.
+- **[15–20s CTA]:** "Benda masuk dalam badan memang kena pilih yang berkualiti. Korang cuba 1 kotak di beg kuning, rasa sendiri bezanya!"`;
+  }
+}
