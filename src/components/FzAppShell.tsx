@@ -106,9 +106,11 @@ export default function FzAppShell() {
               onClick={() => setActiveTab({ type: "overview" })}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-xl fz-gold-gradient flex items-center justify-center shadow-lg shadow-amber-500/20">
-                <span className="text-sm font-black text-slate-950 tracking-tighter">Fz</span>
-              </div>
+              <img
+                src="/fz-logo.jpg"
+                alt="Fz AI Logo"
+                className="w-9 h-9 rounded-full object-cover border border-amber-400/60 shadow-lg shadow-amber-500/25"
+              />
               <div className="text-left leading-tight">
                 <div className="text-sm font-black text-white flex items-center gap-1">
                   <span>Fz AI</span>
