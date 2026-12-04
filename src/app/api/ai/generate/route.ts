@@ -24,27 +24,31 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (apiKey) {
-      try {
-        const ai = new GoogleGenAI({ apiKey });
-        const response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: buildUserPrompt(moduleId, inputs),
-          config: {
-            systemInstruction: buildSystemPrompt(moduleId, tone),
-            temperature: 0.75,
-          },
-        });
+      const candidateModels = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+      const ai = new GoogleGenAI({ apiKey });
 
-        const text = response.text;
-        if (text && text.trim().length > 0) {
-          return NextResponse.json({
-            output: text,
-            mode: "live",
-            model: "gemini-2.5-flash",
+      for (const modelName of candidateModels) {
+        try {
+          const response = await ai.models.generateContent({
+            model: modelName,
+            contents: buildUserPrompt(moduleId, inputs),
+            config: {
+              systemInstruction: buildSystemPrompt(moduleId, tone),
+              temperature: 0.75,
+            },
           });
+
+          const text = response.text;
+          if (text && text.trim().length > 0) {
+            return NextResponse.json({
+              output: text,
+              mode: "live",
+              model: modelName,
+            });
+          }
+        } catch (aiErr) {
+          console.error(`Gemini model ${modelName} error:`, aiErr);
         }
-      } catch (aiErr) {
-        console.error("Gemini live API error, falling back to Smart Demo:", aiErr);
       }
     }
 
