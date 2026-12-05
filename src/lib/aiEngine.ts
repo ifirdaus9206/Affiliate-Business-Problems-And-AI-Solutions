@@ -5,10 +5,10 @@ export function buildSystemPrompt(moduleId: number, tone: AiTone): string {
   const mod = getModuleById(moduleId);
   const toneInstruction =
     tone === "bm_santai"
-      ? "Gunakan Bahasa Melayu Malaysia yang santai, natural, mesra seperti creator TikTok/Shopee tempatan (guna 'korang', 'serius', 'padat', elak bahasa buku kaku)."
+      ? "WAJIB 100% BAHASA MELAYU MALAYSIA SANTAI: Guna gaya percakapan harian creator Malaysia yang mesra dan mudah faham ('korang', 'serius', 'berbaloi', 'beg kuning', 'memang padu'). Elakkan bahasa buku yang kaku dan JANGAN campur ayat Bahasa Inggeris panjang."
       : tone === "manglish"
-        ? "Use natural Malaysian Manglish (blend of casual Malay and English popular on TikTok MY and Threads, e.g., 'serius game-changer', 'worth it gila', 'check out beg kuning')."
-        : "Use clear, punchy, modern English tailored for e-commerce affiliates and physical product sellers.";
+        ? "WAJIB GAYA MANGLISH (CAMPURAN BM + ENGLISH TIKTOK/THREADS MALAYSIA): Gabungkan Bahasa Melayu santai dengan istilah Inggeris harian yang natural seperti creator bandar Malaysia ('guys', 'honestly', 'worth it gila', 'game-changer', 'confirm repeat', 'check out beg kuning', 'literally'). Mesti jelas terasa campuran dwibahasa yang santai dan bertenaga."
+        : "STRICTLY 100% MODERN ENGLISH ONLY: Write completely in clear, punchy, high-converting English for e-commerce affiliates and sellers. Do NOT use Malay words (except proper product names on the label).";
 
   return `Anda adalah Fz AI — pakar strategi jualan e-dagang, TikTok Shop, Shopee Affiliate & peniaga produk fizikal bertaraf dunia.
 Modul aktif: #${mod.id} - ${mod.title.bm} (${mod.problemSolved.bm}).

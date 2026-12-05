@@ -20,9 +20,11 @@ import {
   ChevronUp,
   Coins,
   Download,
+  Tag,
 } from "lucide-react";
 import {
   AiModuleConfig,
+  PRODUCT_CATEGORY_PRESETS,
   TARGET_AUDIENCE_PRESETS,
   getModuleById,
 } from "@/lib/modules";
@@ -112,9 +114,10 @@ export default function ModuleWorkspace({
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  // Target Audience 1-button picker state
+  // Target Audience & Product Category 1-button picker state
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [selectedAudiences, setSelectedAudiences] = useState<string[]>([]);
+  const [categoryOpen, setCategoryOpen] = useState(false);
 
   // Multi-token calculation (base module cost + 1 extra token for AI Vision photo)
   const totalTokenCost = module.creditCost + (photoBase64 ? 1 : 0);
@@ -128,6 +131,7 @@ export default function ModuleWorkspace({
     setPhotoBase64(null);
     setAudienceOpen(false);
     setSelectedAudiences([]);
+    setCategoryOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [module.id]);
 
@@ -551,6 +555,65 @@ export default function ModuleWorkspace({
 
           {/* Dynamic Module Fields */}
           {module.fields.map((field) => {
+            // Special 1-Button Product Category Picker for category / niche fields
+            if (field.key === "category" || field.key === "niche") {
+              return (
+                <div key={field.key} className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    {field.label[lang]}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCategoryOpen((v) => !v)}
+                    className="w-full flex items-center justify-between rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Tag className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <span className="truncate">
+                        {inputs[field.key]
+                          ? inputs[field.key]
+                          : lang === "bm"
+                            ? "Klik Untuk Pilih Kategori Produk..."
+                            : "Click to Select Product Category..."}
+                      </span>
+                    </span>
+                    {categoryOpen ? (
+                      <ChevronUp className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 shrink-0" />
+                    )}
+                  </button>
+
+                  {categoryOpen && (
+                    <div className="rounded-xl border border-white/10 bg-[#07070e] p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto">
+                      {PRODUCT_CATEGORY_PRESETS.map((preset) => {
+                        const label = preset[lang];
+                        const active = inputs[field.key] === label;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setInputs((prev) => ({ ...prev, [field.key]: label }));
+                              setCategoryOpen(false);
+                            }}
+                            className={`text-left rounded-lg px-2.5 py-2 text-xs font-medium border transition cursor-pointer flex items-center justify-between gap-1 ${
+                              active
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-100 font-bold"
+                                : "border-white/5 bg-white/[0.03] text-slate-300 hover:border-cyan-400/40"
+                            }`}
+                          >
+                            <span className="truncate">{label}</span>
+                            {active && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
             // Special 1-Button Target Audience Picker for targetAudience field
             if (field.key === "targetAudience") {
               return (
@@ -675,6 +738,66 @@ export default function ModuleWorkspace({
               />
             </div>
           )}
+
+          {/* Universal 1-Button Product Category Picker for product modules without explicit category/niche */}
+          {module.fields.some((f) => f.key === "productName") &&
+            !module.fields.some((f) => f.key === "category" || f.key === "niche") && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  {lang === "bm"
+                    ? "Kategori Produk (Pilih Senarai)"
+                    : "Product Category (Pick from List)"}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setCategoryOpen((v) => !v)}
+                  className="w-full flex items-center justify-between rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20 transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Tag className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span className="truncate">
+                      {inputs.productCategory
+                        ? inputs.productCategory
+                        : lang === "bm"
+                          ? "Klik Untuk Pilih Kategori Produk..."
+                          : "Click to Select Product Category..."}
+                    </span>
+                  </span>
+                  {categoryOpen ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                </button>
+
+                {categoryOpen && (
+                  <div className="rounded-xl border border-white/10 bg-[#07070e] p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto">
+                    {PRODUCT_CATEGORY_PRESETS.map((preset) => {
+                      const label = preset[lang];
+                      const active = inputs.productCategory === label;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setInputs((prev) => ({ ...prev, productCategory: label }));
+                            setCategoryOpen(false);
+                          }}
+                          className={`text-left rounded-lg px-2.5 py-2 text-xs font-medium border transition cursor-pointer flex items-center justify-between gap-1 ${
+                            active
+                              ? "border-cyan-400 bg-cyan-500/20 text-cyan-100 font-bold"
+                              : "border-white/5 bg-white/[0.03] text-slate-300 hover:border-cyan-400/40"
+                          }`}
+                        >
+                          <span className="truncate">{label}</span>
+                          {active && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
           {/* Universal 1-Button Target Audience Picker for modules without a built-in targetAudience field */}
           {!hasExplicitAudienceField && (

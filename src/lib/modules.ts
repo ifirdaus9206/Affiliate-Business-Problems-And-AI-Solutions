@@ -39,6 +39,21 @@ export interface AiModuleConfig {
   fields: ModuleField[];
 }
 
+export const PRODUCT_CATEGORY_PRESETS: { id: string; bm: string; en: string }[] = [
+  { id: "bath_care", bm: "Penjagaan Diri & Mandian (Gel, Sabun, Syampu)", en: "Personal Care & Bath (Shower Gel, Soap, Shampoo)" },
+  { id: "beauty", bm: "Kecantikan & Skincare (Serum, Pencuci Muka)", en: "Beauty & Skincare (Serums, Cleansers)" },
+  { id: "health", bm: "Kesihatan, Suplemen & Herba", en: "Health, Supplements & Herbal" },
+  { id: "home_kitchen", bm: "Dapur & Perkakas Rumah", en: "Home & Kitchen Appliances" },
+  { id: "fashion", bm: "Fesyen, Tudung & Pakaian Muslimah", en: "Fashion, Scarves & Modest Wear" },
+  { id: "food_bev", bm: "Makanan, Minuman, Kopi & Snek", en: "Food, Beverages, Coffee & Snacks" },
+  { id: "gadget", bm: "Gajet, Elektronik & Aksesori Telefon", en: "Gadgets, Electronics & Phone Accessories" },
+  { id: "auto", bm: "Kereta, Motosikal & Penjagaan Kenderaan", en: "Car, Motorcycle & Auto Care" },
+  { id: "mom_baby", bm: "Ibu, Bayi & Kanak-Kanak", en: "Mom, Baby & Kids" },
+  { id: "pets", bm: "Haiwan Peliharaan & Kucing", en: "Pets & Cat Care" },
+  { id: "decor", bm: "Dekorasi Rumah, Lampu & Bilik", en: "Home Decor, Lighting & Storage" },
+  { id: "sports", bm: "Sukan, Fitness & Outdoor", en: "Sports, Fitness & Outdoor" },
+];
+
 export const TARGET_AUDIENCE_PRESETS: { id: string; bm: string; en: string }[] = [
   { id: "housewife", bm: "Suri Rumah & Ibu Moden", en: "Homemakers & Modern Moms" },
   { id: "office", bm: "Pekerja Pejabat / Orang Sibuk", en: "Busy Office Workers" },
