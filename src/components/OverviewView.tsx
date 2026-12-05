@@ -106,10 +106,10 @@ export default function OverviewView({
             <ArrowRight className="w-4 h-4" />
           </button>
 
-          <p className="text-xs text-slate-400 max-w-2xl">
+          <p className="text-xs text-slate-400 max-w-xl pr-12 sm:pr-0">
             {lang === "bm"
-              ? "Klik untuk terus buka borang AI — masukkan nama atau foto produk anda, pilih sasaran pembeli, dan jana skrip jualan siap guna dalam beberapa saat."
-              : "Click to open the AI workspace immediately — enter your product name or photo, pick your audience, and generate ready-to-use sales copy in seconds."}
+              ? "Isi nama atau foto produk dan jana skrip jualan siap guna dalam beberapa saat."
+              : "Enter your product name or photo and generate ready-to-use sales copy in seconds."}
           </p>
 
           {/* Subtle Secondary Links (Never Competing with Primary CTA) */}
@@ -247,9 +247,11 @@ export default function OverviewView({
                       <span className="inline-flex items-center rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                         #{mod.id}
                       </span>
-                      <span className="inline-flex items-center rounded-md bg-pink-500/10 px-2 py-0.5 text-[10px] font-semibold text-pink-200">
-                        {mod.creditCost} Token
-                      </span>
+                      {unlocked && (
+                        <span className="inline-flex items-center rounded-md bg-pink-500/10 px-2 py-0.5 text-[10px] font-semibold text-pink-200">
+                          {mod.creditCost} Token
+                        </span>
+                      )}
                     </div>
 
                     {unlocked ? (
@@ -286,9 +288,13 @@ export default function OverviewView({
                   ) : (
                     <span className="text-amber-300 font-semibold flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 shrink-0" />
-                      {lang === "bm"
-                        ? `Buka dengan ${reqPlan.name.bm} (RM${reqPlan.priceMonthly})`
-                        : `Unlock with ${reqPlan.name.en} (RM${reqPlan.priceMonthly})`}
+                      {currentPlan === "trial" && reqPlan.id === "pro"
+                        ? lang === "bm"
+                          ? "Buka dengan Pro (Intro RM79, biasa RM99/bln)"
+                          : "Unlock with Pro (Intro RM79, std RM99/mo)"
+                        : lang === "bm"
+                          ? `Buka dengan ${reqPlan.name.bm} (RM${reqPlan.priceMonthly}/bln)`
+                          : `Unlock with ${reqPlan.name.en} (RM${reqPlan.priceMonthly}/mo)`}
                     </span>
                   )}
                   <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:translate-x-0.5 transition" />

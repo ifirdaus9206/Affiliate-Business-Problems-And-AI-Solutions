@@ -163,10 +163,17 @@ export default function PricingView({
 
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-3xl sm:text-4xl font-black text-white">
-                    RM{displayPrice}
+                    RM{billing === "monthly" && currentPlan === "trial" && id === "pro" ? 79 : displayPrice}
                   </span>
                   <span className="text-xs text-slate-400">{txt.perMonth}</span>
                 </div>
+                {billing === "monthly" && currentPlan === "trial" && id === "pro" && (
+                  <p className="text-[11px] text-amber-300 font-semibold -mt-2">
+                    {lang === "bm"
+                      ? "Harga intro bulan pertama (kemudian RM99/bln)"
+                      : "Intro month-1 price (then RM99/mo)"}
+                  </p>
+                )}
                 {billing === "annual" && (
                   <p className="text-[11px] text-emerald-400 font-medium -mt-2">
                     RM{displayPrice * 12} {txt.billedAnnually} (

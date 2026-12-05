@@ -256,6 +256,45 @@ export default function ModuleWorkspace({
 
   return (
     <div className="space-y-6">
+      {/* Plan Limit + Live Token Balance Bar inside Module Workspace */}
+      <div className="rounded-xl border border-white/10 bg-[#0d0d16] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-300">
+          {lang === "bm" ? (
+            <>
+              <strong className="text-amber-300">
+                {PLANS[currentPlan].unlockedModules.length} daripada 18 modul
+              </strong>{" "}
+              dibuka dalam pelan <strong className="text-white">{PLANS[currentPlan].name.bm}</strong>
+            </>
+          ) : (
+            <>
+              <strong className="text-amber-300">
+                {PLANS[currentPlan].unlockedModules.length} of 18 modules
+              </strong>{" "}
+              unlocked on <strong className="text-white">{PLANS[currentPlan].name.en}</strong>
+            </>
+          )}
+        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-slate-300">
+            {lang === "bm" ? "Baki Token:" : "Token Balance:"}{" "}
+            <strong className="text-emerald-400">
+              {creditsLeft} / {PLANS[currentPlan].credits}
+            </strong>
+          </span>
+          <span className="text-slate-400">
+            {lang === "bm" ? "Selepas jana:" : "After run:"}{" "}
+            <strong
+              className={
+                creditsLeft - totalTokenCost >= 0 ? "text-amber-300" : "text-rose-400"
+              }
+            >
+              {Math.max(0, creditsLeft - totalTokenCost)} Token
+            </strong>
+          </span>
+        </div>
+      </div>
+
       {/* Module Header */}
       <div className="rounded-2xl border border-white/10 bg-[#10101a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -603,6 +642,17 @@ export default function ModuleWorkspace({
               <span>{errorMsg}</span>
             </div>
           )}
+
+          <div className="rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2 flex items-center justify-between text-xs">
+            <span className="text-slate-400">
+              {lang === "bm" ? "Baki Token Semasa:" : "Current Balance:"}{" "}
+              <strong className="text-emerald-400">{creditsLeft} Token</strong>
+            </span>
+            <span className="text-slate-400">
+              {lang === "bm" ? "Potongan:" : "Cost:"}{" "}
+              <strong className="text-amber-300">-{totalTokenCost} Token</strong>
+            </span>
+          </div>
 
           <button
             onClick={handleGenerate}

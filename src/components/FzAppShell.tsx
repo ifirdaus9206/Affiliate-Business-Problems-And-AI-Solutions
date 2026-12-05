@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  Crown,
   LayoutDashboard,
   CreditCard,
   Coins,
@@ -14,6 +13,7 @@ import {
   Flame,
   Search,
   Store,
+  ShieldCheck,
 } from "lucide-react";
 import {
   AI_MODULES,
@@ -55,13 +55,16 @@ export default function FzAppShell() {
   const [sidebarQuery, setSidebarQuery] = useState("");
   const [activeStore, setActiveStore] = useState(STORE_PROFILES[0]);
   const [trialRemainingText, setTrialRemainingText] = useState<string>("");
+  // Only true when opened with ?test=all / ?demo=all / ?plan=... (Founder Test Mode)
+  const [isTestMode, setIsTestMode] = useState(false);
 
   const [checkoutState, setCheckoutState] = useState<{
     planId: PlanId;
     billingCycle: "monthly" | "annual";
+    introPriceRM?: number;
   } | null>(null);
 
-  // Support direct test links: ?plan=brand | ?demo=all | ?test=all (unlocks 18/18)
+  // Support Founder Test links: ?test=all | ?demo=all | ?plan=trial|starter|pro|brand
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -70,6 +73,7 @@ export default function FzAppShell() {
     const testParam = params.get("test")?.toLowerCase();
 
     if (demoParam === "all" || testParam === "all" || testParam === "18" || testParam === "10") {
+      setIsTestMode(true);
       setCurrentPlan("brand");
       setCreditsLeft(PLANS.brand.credits);
     } else if (
@@ -78,6 +82,7 @@ export default function FzAppShell() {
       planParam === "pro" ||
       planParam === "brand"
     ) {
+      setIsTestMode(true);
       setCurrentPlan(planParam);
       setCreditsLeft(PLANS[planParam].credits);
     }
@@ -116,6 +121,7 @@ export default function FzAppShell() {
   const txt = t(lang);
   const plan = PLANS[currentPlan];
   const totalModules = AI_MODULES.length;
+  const unlockedCount = plan.unlockedModules.length;
   const creditPct = Math.max(0, Math.min(100, (creditsLeft / plan.credits) * 100));
   const isLowCredits = creditPct <= 25 && currentPlan !== "brand";
 
@@ -133,7 +139,9 @@ export default function FzAppShell() {
     if (targetPlan === "trial") {
       setActiveTab({ type: "pricing" });
     } else {
-      setCheckoutState({ planId: targetPlan, billingCycle: "monthly" });
+      const introPriceRM =
+        currentPlan === "trial" && targetPlan === "pro" ? 79 : undefined;
+      setCheckoutState({ planId: targetPlan, billingCycle: "monthly", introPriceRM });
     }
   }
 
@@ -160,17 +168,19 @@ export default function FzAppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#06060b] text-slate-100">
-      {/* Real Persisted 7-Day Trial Banner (Never Resets on Refresh) */}
+      {/* Real Persisted 7-Day Trial Banner */}
       {currentPlan === "trial" && trialRemainingText && (
         <div className="bg-gradient-to-r from-amber-600/20 via-pink-600/20 to-amber-600/20 border-b border-amber-500/30 px-4 py-2">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs">
             <span className="font-medium text-amber-100">
               {lang === "bm"
-                ? `⏳ Baki Trial 7 Hari anda: ${trialRemainingText} — Naik taraf ke Pelan Pro (14 modul) dengan harga pengenalan RM79 bulan pertama.`
-                : `⏳ Your 7-Day Trial remaining: ${trialRemainingText} — Upgrade to Pro (14 modules) at intro RM79 for month 1.`}
+                ? `Baki Trial 7 Hari: ${trialRemainingText} — Naik taraf ke Pro (14 modul) pada harga intro RM79 bulan pertama (kemudian RM99/bln).`
+                : `7-Day Trial left: ${trialRemainingText} — Upgrade to Pro (14 modules) at intro RM79 month 1 (then RM99/mo).`}
             </span>
             <button
-              onClick={() => setCheckoutState({ planId: "pro", billingCycle: "monthly" })}
+              onClick={() =>
+                setCheckoutState({ planId: "pro", billingCycle: "monthly", introPriceRM: 79 })
+              }
               className="rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
             >
               {txt.trialBannerCta}
@@ -179,7 +189,7 @@ export default function FzAppShell() {
         </div>
       )}
 
-      {/* Top Navigation Bar — Clean & Uncrowded on Mobile */}
+      {/* Top Navigation Bar — Clean Logo (No Confusing Crown) + Locked Paid Upgrades */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/95 backdrop-blur-md">
         <div className="px-4 h-16 flex items-center justify-between gap-2">
           {/* Left: Mobile Menu + Enlarged Fz Brand Logo */}
@@ -199,12 +209,11 @@ export default function FzAppShell() {
               <img
                 src="/fz-logo.jpg"
                 alt="Fz AI Logo"
-                className="w-11 h-11 sm:w-13 sm:h-13 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
               />
               <div className="text-left leading-tight">
-                <div className="text-base sm:text-lg font-black text-white flex items-center gap-1">
+                <div className="text-base sm:text-lg font-black text-white">
                   <span className="fz-gold-text">Fz AI</span>
-                  <Crown className="w-4 h-4 text-amber-400" />
                 </div>
                 <div className="text-[10px] sm:text-[11px] text-amber-300/85 hidden sm:block">
                   {txt.values}
@@ -213,32 +222,15 @@ export default function FzAppShell() {
             </button>
           </div>
 
-          {/* Right: Desktop Plan Switcher + Bilingual Toggle */}
+          {/* Right: Active Plan Status (Read-Only for Customers) + Language Toggle + Paid Upgrade CTA */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden md:flex items-center gap-2">
-              {currentPlan !== "brand" && (
-                <button
-                  onClick={() => handleSwitchPlanDemo("brand")}
-                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
-                >
-                  <span>🔓 {totalModules}/{totalModules}</span>
-                </button>
-              )}
-
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#10101a] px-2.5 py-1.5">
-                <span className="text-[11px] text-slate-400 hidden lg:inline">{txt.demoPlanLabel}</span>
-                <select
-                  value={currentPlan}
-                  onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
-                  className="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer"
-                >
-                  {PLAN_ORDER.map((pid) => (
-                    <option key={pid} value={pid} className="bg-[#10101a] text-white">
-                      {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="hidden md:flex items-center gap-2 rounded-xl border border-white/10 bg-[#10101a] px-3 py-1.5 text-xs">
+              <span className="text-slate-400">{lang === "bm" ? "Pelan:" : "Plan:"}</span>
+              <span className="font-bold text-amber-300">{plan.name[lang]}</span>
+              <span className="text-slate-500">•</span>
+              <span className="text-slate-200 font-medium">
+                {unlockedCount} / {totalModules} {lang === "bm" ? "modul" : "modules"}
+              </span>
             </div>
 
             <div className="inline-flex items-center rounded-xl border border-white/10 bg-[#10101a] p-0.5">
@@ -268,42 +260,59 @@ export default function FzAppShell() {
             {currentPlan !== "brand" && (
               <button
                 onClick={() => setActiveTab({ type: "pricing" })}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl fz-gold-gradient px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl fz-gold-gradient px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
               >
-                <Flame className="w-3.5 h-3.5" />
+                <Flame className="w-3.5 h-3.5 hidden sm:block" />
                 {txt.upgradeNow}
               </button>
             )}
           </div>
         </div>
 
-        {/* Dedicated Clean Mobile Plan Switcher Row (Zero Clipping on Phone Screens) */}
-        <div className="md:hidden border-t border-white/5 bg-[#0c0c15] px-4 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <span className="text-[11px] text-slate-400 shrink-0">
-              {lang === "bm" ? "Pelan:" : "Plan:"}
-            </span>
-            <select
-              value={currentPlan}
-              onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
-              className="flex-1 min-w-0 rounded-lg border border-white/10 bg-[#141422] px-2.5 py-1 text-xs font-bold text-amber-300 focus:outline-none"
-            >
-              {PLAN_ORDER.map((pid) => (
-                <option key={pid} value={pid} className="bg-[#10101a] text-white">
-                  {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
-                </option>
-              ))}
-            </select>
-          </div>
-          {currentPlan !== "brand" && (
-            <button
-              onClick={() => handleSwitchPlanDemo("brand")}
-              className="shrink-0 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300"
-            >
-              🔓 {totalModules}/{totalModules}
-            </button>
-          )}
+        {/* Clean Plan Limit Status Bar on Mobile (Read-Only for Normal Customers) */}
+        <div className="md:hidden border-t border-white/5 bg-[#0c0c15] px-4 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-slate-300">
+            {lang === "bm" ? (
+              <>
+                <strong className="text-amber-300">{unlockedCount} daripada {totalModules} modul</strong> dibuka dalam pelan <strong className="text-white">{plan.name.bm}</strong>
+              </>
+            ) : (
+              <>
+                <strong className="text-amber-300">{unlockedCount} of {totalModules} modules</strong> unlocked on <strong className="text-white">{plan.name.en}</strong>
+              </>
+            )}
+          </span>
+          <span className="text-emerald-400 font-bold shrink-0">
+            {creditsLeft} Token
+          </span>
         </div>
+
+        {/* Founder Test Mode Bar — ONLY visible when opened via ?test=all or ?plan=... */}
+        {isTestMode && (
+          <div className="border-t border-emerald-500/30 bg-emerald-950/40 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="text-emerald-300 font-semibold flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {lang === "bm"
+                ? "Mod Ujian Pemilik (Pelanggan biasa tidak nampak bar ini):"
+                : "Owner Test Mode (Hidden from regular customers):"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {PLAN_ORDER.map((pid) => (
+                <button
+                  key={pid}
+                  onClick={() => handleSwitchPlanDemo(pid)}
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold border transition cursor-pointer ${
+                    currentPlan === pid
+                      ? "border-amber-400 bg-amber-400 text-slate-950"
+                      : "border-white/15 bg-black/40 text-slate-200 hover:border-amber-400/50"
+                  }`}
+                >
+                  {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length} modul)
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Layout */}
@@ -311,7 +320,7 @@ export default function FzAppShell() {
         {/* Sidebar */}
         <aside
           className={`${
-            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-20" : "hidden"
+            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-24" : "hidden"
           } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
           <div className="p-3.5 space-y-4">
@@ -411,7 +420,7 @@ export default function FzAppShell() {
               />
             </div>
 
-            {/* 18 AI Mode Modules Grouped */}
+            {/* 18 AI Mode Modules Grouped & Sorted Numerically */}
             {sidebarGroups.map((group) => (
               <div key={group.label} className="space-y-1">
                 <div className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
@@ -483,8 +492,8 @@ export default function FzAppShell() {
           </div>
         </aside>
 
-        {/* Main Content Viewport — Generous bottom padding so floating browser icons never block cards */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
+        {/* Main Content Viewport — Safe bottom & right breathing room on mobile */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-32 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
           <div>
             {activeTab.type === "overview" && (
               <OverviewView
@@ -495,7 +504,14 @@ export default function FzAppShell() {
                 onGoPricing={() => setActiveTab({ type: "pricing" })}
                 onGoFinance={() => setActiveTab({ type: "finance" })}
                 onSelectCheckout={(planId, billingCycle) =>
-                  setCheckoutState({ planId, billingCycle })
+                  setCheckoutState({
+                    planId,
+                    billingCycle,
+                    introPriceRM:
+                      currentPlan === "trial" && planId === "pro" && billingCycle === "monthly"
+                        ? 79
+                        : undefined,
+                  })
                 }
               />
             )}
@@ -519,7 +535,14 @@ export default function FzAppShell() {
                 lang={lang}
                 currentPlan={currentPlan}
                 onSelectCheckout={(planId, billingCycle) =>
-                  setCheckoutState({ planId, billingCycle })
+                  setCheckoutState({
+                    planId,
+                    billingCycle,
+                    introPriceRM:
+                      currentPlan === "trial" && planId === "pro" && billingCycle === "monthly"
+                        ? 79
+                        : undefined,
+                  })
                 }
               />
             )}
@@ -572,6 +595,7 @@ export default function FzAppShell() {
         <CheckoutModal
           planId={checkoutState.planId}
           billingCycle={checkoutState.billingCycle}
+          introPriceRM={checkoutState.introPriceRM}
           lang={lang}
           onClose={() => setCheckoutState(null)}
           onSuccess={(upgradedPlan) => {

@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 interface CheckoutModalProps {
   planId: PlanId;
   billingCycle: "monthly" | "annual";
+  introPriceRM?: number;
   lang: UiLang;
   onClose: () => void;
   onSuccess: (planId: PlanId) => void;
@@ -26,6 +27,7 @@ const MY_BANKS = [
 export default function CheckoutModal({
   planId,
   billingCycle,
+  introPriceRM,
   lang,
   onClose,
   onSuccess,
@@ -33,7 +35,9 @@ export default function CheckoutModal({
   const txt = t(lang);
   const plan = PLANS[planId];
   const amountRM =
-    billingCycle === "annual" ? plan.priceAnnualMonthly * 12 : plan.priceMonthly;
+    billingCycle === "annual"
+      ? plan.priceAnnualMonthly * 12
+      : introPriceRM ?? plan.priceMonthly;
 
   const [selectedBank, setSelectedBank] = useState(MY_BANKS[0]);
   const [email, setEmail] = useState("usahawan@fzai.my");
