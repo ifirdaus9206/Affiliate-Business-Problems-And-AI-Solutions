@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Lock, Crown, Sparkles, ShieldCheck } from "lucide-react";
+import { Check, Lock, Crown, Sparkles, ShieldCheck, HelpCircle, Users } from "lucide-react";
 import { AI_MODULES } from "@/lib/modules";
 import { PLANS, PlanId, UiLang, isModuleUnlocked } from "@/lib/plans";
 import { t } from "@/lib/i18n";
@@ -21,18 +21,55 @@ export default function PricingView({
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const paidPlans: PlanId[] = ["starter", "pro", "brand"];
 
+  const faqs =
+    lang === "bm"
+      ? [
+          {
+            q: "Adakah saya perlu pengalaman AI?",
+            a: "Tidak. Setiap modul sudah dibina dengan borang jelas, contoh pantas dan pilihan sasaran pembeli 1-klik.",
+          },
+          {
+            q: "Adakah ia sesuai untuk TikTok Shop dan Shopee?",
+            a: "Ya, kedua-dua platform disokong — termasuk format SEO Shopee/TikTok, skrip beg kuning, semakan KPDN dan e-Invoice LHDN/SST.",
+          },
+          {
+            q: "Bolehkah saya tukar atau batalkan pelan?",
+            a: "Ya, anda boleh naik taraf atau batalkan bila-bila masa tanpa kontrak panjang.",
+          },
+        ]
+      : [
+          {
+            q: "Do I need prior AI experience?",
+            a: "No. Every module has guided fields, quick-fill examples, and a 1-click target audience selector.",
+          },
+          {
+            q: "Does it work for both TikTok Shop and Shopee?",
+            a: "Yes, both platforms are supported — including listing SEO, yellow-basket scripts, compliance checks, and LHDN e-Invoice/SST.",
+          },
+          {
+            q: "Can I switch or cancel my plan anytime?",
+            a: "Yes, you can upgrade or cancel anytime with no long-term lock-in.",
+          },
+        ];
+
   return (
     <div className="space-y-8">
-      {/* Pricing Header */}
+      {/* Honest, Outcome-Focused Pricing Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold text-amber-300">
           <Crown className="w-3.5 h-3.5" />
-          <span>Fz AI • FPX & DuitNow (ToyyibPay / Billplz)</span>
+          <span>Fz AI • 18 Modul Khusus E-Dagang Malaysia</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-          {txt.pricingHeroTitle}
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+          {lang === "bm"
+            ? "Jual lebih banyak dengan kurang kerja. Satu papan AI untuk affiliate & peniaga online Malaysia."
+            : "Sell more with less work. One AI workspace for Malaysian affiliates & online sellers."}
         </h1>
-        <p className="text-sm text-slate-400">{txt.pricingHeroSub}</p>
+        <p className="text-sm text-slate-400">
+          {lang === "bm"
+            ? "Pilih pelan ikut tahap perniagaan anda. Mula dengan Starter, naik ke Pro bila anda sedia untuk skala, dan guna Brand/Agency untuk pasukan atau agensi."
+            : "Choose a plan that fits your business stage. Start with Starter, scale with Pro, and use Brand/Agency for teams or agencies."}
+        </p>
 
         {/* Billing Cycle Toggle */}
         <div className="pt-2 inline-flex items-center rounded-xl border border-white/10 bg-[#10101a] p-1">
@@ -60,7 +97,42 @@ export default function PricingView({
         </div>
       </div>
 
-      {/* 3 Paid Plan Cards (Price Anchoring with Pro Highlighted in Center) */}
+      {/* Why Fz AI > Generic AI (Clear Value Differentiation) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-white/10 bg-[#10101a] p-4 text-xs space-y-1">
+          <p className="font-bold text-amber-300">
+            {lang === "bm" ? "🎯 Bukan Sekadar Chat AI Biasa" : "🎯 Built Beyond Generic AI Chat"}
+          </p>
+          <p className="text-slate-400">
+            {lang === "bm"
+              ? "Tak perlu tulis prompt panjang. 18 borang khusus ikut format Shopee, TikTok Shop, KPDN & e-Invoice LHDN."
+              : "No prompt engineering needed. 18 structured workflows tailored for Shopee, TikTok Shop, compliance & LHDN tax."}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#10101a] p-4 text-xs space-y-1">
+          <p className="font-bold text-emerald-300">
+            {lang === "bm" ? "💰 Lindungi Margin & Elak Produk Tepu" : "💰 Protect Margins & Avoid Dead Stock"}
+          </p>
+          <p className="text-slate-400">
+            {lang === "bm"
+              ? "Kira untung bersih sebenar selepas caj platform, amaran stok habis & semak harga pesaing sebelum buang harga."
+              : "Calculate true net profit after fees, get stockout alerts, and analyze competitors without slashing margins."}
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#10101a] p-4 text-xs space-y-1">
+          <p className="font-bold text-pink-300 flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5" />
+            {lang === "bm" ? "Ciri Agensi Sebenar (Pelan Brand)" : "Real Agency Tools (Brand Plan)"}
+          </p>
+          <p className="text-slate-400">
+            {lang === "bm"
+              ? "Tukar profil pelbagai kedai/klien, 1-klik eksport laporan (.md), tapis scam sampel & outreach creator."
+              : "Switch multiple store/client profiles, 1-click report export (.md), vet sample requests & scale creator outreach."}
+          </p>
+        </div>
+      </div>
+
+      {/* 3 Paid Plan Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {paidPlans.map((id) => {
           const plan = PLANS[id];
@@ -103,7 +175,6 @@ export default function PricingView({
                   </p>
                 )}
 
-                {/* Built-in ROI Psychology Box */}
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-200 leading-relaxed">
                   💡 {plan.roiNote[lang]}
                 </div>
@@ -138,29 +209,37 @@ export default function PricingView({
         })}
       </div>
 
-      {/* Trust Guarantee Strip */}
+      {/* Honest Guarantee Strip */}
       <div className="rounded-xl border border-white/10 bg-[#10101a] p-4 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-300">
         <span className="flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          {lang === "bm" ? "FPX & DuitNow Selamat (Bank Tempatan)" : "Secure FPX & DuitNow (MY Banks)"}
+          {lang === "bm"
+            ? "Batalkan bila-bila masa. Tiada kontrak panjang."
+            : "Cancel anytime. No long-term contracts."}
         </span>
         <span className="flex items-center gap-1.5">
           <Sparkles className="w-4 h-4 text-amber-400" />
-          {lang === "bm" ? "Boleh batal atau tukar pelan bila-bila masa" : "Cancel or switch plans anytime"}
+          {lang === "bm"
+            ? "Pembayaran FPX & DuitNow tempatan (ToyyibPay / Billplz)"
+            : "Local FPX & DuitNow billing (ToyyibPay / Billplz)"}
         </span>
       </div>
 
-      {/* Complete 10-Module Progressive Unlock Table */}
+      {/* Complete 18-Module Progressive Unlock Table */}
       <div className="rounded-2xl border border-white/10 bg-[#10101a] overflow-hidden">
         <div className="p-5 border-b border-white/10">
-          <h3 className="text-base font-bold text-white">{txt.compareTableTitle}</h3>
+          <h3 className="text-base font-bold text-white">
+            {lang === "bm"
+              ? "Perbandingan Pembukaan 18 Modul & Ciri Mengikut Pelan"
+              : "18-Module & Feature Progressive Unlock Comparison"}
+          </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-white/5 text-slate-300">
               <tr>
                 <th className="p-3.5 font-semibold">
-                  {lang === "bm" ? "Modul AI Mode" : "AI Mode Module"}
+                  {lang === "bm" ? "Modul AI Mode / Ciri" : "AI Mode Module / Feature"}
                 </th>
                 <th className="p-3.5 text-center font-semibold">Trial (RM0)</th>
                 <th className="p-3.5 text-center font-semibold">Starter (RM39)</th>
@@ -189,8 +268,38 @@ export default function PricingView({
                   })}
                 </tr>
               ))}
+              {/* Agency Features Rows */}
+              <tr className="bg-amber-500/5">
+                <td className="p-3.5 font-bold text-amber-200">
+                  {lang === "bm"
+                    ? "👑 Ciri Agensi: Tukar Multi-Profil Kedai & Eksport Laporan (.md)"
+                    : "👑 Agency Tools: Multi-Store Profiles & Report Export (.md)"}
+                </td>
+                <td className="p-3.5 text-center"><Lock className="w-3.5 h-3.5 text-slate-600 mx-auto" /></td>
+                <td className="p-3.5 text-center"><Lock className="w-3.5 h-3.5 text-slate-600 mx-auto" /></td>
+                <td className="p-3.5 text-center"><Lock className="w-3.5 h-3.5 text-slate-600 mx-auto" /></td>
+                <td className="p-3.5 text-center"><Check className="w-4 h-4 text-emerald-400 mx-auto" /></td>
+              </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Short FAQ Section */}
+      <div className="rounded-2xl border border-white/10 bg-[#10101a] p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="w-5 h-5 text-amber-400" />
+          <h3 className="text-base font-bold text-white">
+            {lang === "bm" ? "Soalan Lazim Ringkas (FAQ)" : "Frequently Asked Questions"}
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {faqs.map((item, i) => (
+            <div key={i} className="rounded-xl border border-white/5 bg-[#07070e] p-4 space-y-1.5">
+              <p className="text-xs font-bold text-amber-200">{item.q}</p>
+              <p className="text-xs text-slate-400 leading-relaxed">{item.a}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Coins,
+  Download,
 } from "lucide-react";
 import {
   AiModuleConfig,
@@ -172,6 +173,22 @@ export default function ModuleWorkspace({
     navigator.clipboard.writeText(output);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  }
+
+  function handleExportReport() {
+    if (!output) return;
+    if (!PLANS[currentPlan].canExportReports) {
+      onRequestUpgrade("brand");
+      return;
+    }
+    const header = `# Fz AI Laporan — Modul #${module.id}: ${module.title[lang]}\nTarikh: ${new Date().toLocaleString("ms-MY")}\nPelan: ${PLANS[currentPlan].name[lang]}\n\n---\n\n`;
+    const blob = new Blob([header + output], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `FzAI-Modul-${module.id}-${module.slug}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   // HIGH-CONVERTING LOCK SCREEN (Blurred Teaser + Upgrade CTA)
@@ -621,22 +638,47 @@ export default function ModuleWorkspace({
             </div>
 
             {output && (
-              <button
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    {txt.copied}
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    {txt.copyResult}
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleExportReport}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    PLANS[currentPlan].canExportReports
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
+                  }`}
+                >
+                  {PLANS[currentPlan].canExportReports ? (
+                    <Download className="w-3.5 h-3.5" />
+                  ) : (
+                    <Lock className="w-3 h-3" />
+                  )}
+                  <span>
+                    {PLANS[currentPlan].canExportReports
+                      ? lang === "bm"
+                        ? "Eksport Laporan"
+                        : "Export Report"
+                      : lang === "bm"
+                        ? "Eksport (Brand)"
+                        : "Export (Brand)"}
+                  </span>
+                </button>
+                <button
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      {txt.copied}
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      {txt.copyResult}
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </div>
 

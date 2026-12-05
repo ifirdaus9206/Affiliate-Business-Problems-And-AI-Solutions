@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
     const imageBase64: string | undefined = body.imageBase64;
     const imageMimeType: string | undefined = body.imageMimeType;
 
-    if (!moduleId || moduleId < 1 || moduleId > 10) {
+    if (!moduleId || moduleId < 1 || moduleId > 18) {
       return NextResponse.json(
-        { error: "Invalid moduleId (must be 1–10)" },
+        { error: "Invalid moduleId (must be 1–18)" },
         { status: 400 }
       );
     }

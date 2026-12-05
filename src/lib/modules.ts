@@ -9,12 +9,23 @@ export interface ModuleField {
   defaultValue?: string;
 }
 
+export type ModuleCategory = "content" | "product" | "finance" | "customer" | "agency";
+
+export const MODULE_CATEGORIES: { id: ModuleCategory | "all"; label: Record<UiLang, string> }[] = [
+  { id: "all", label: { bm: "Semua (18)", en: "All (18)" } },
+  { id: "content", label: { bm: "Konten & Keselamatan", en: "Content & Safety" } },
+  { id: "product", label: { bm: "Produk, SEO & Stok", en: "Product, SEO & Stock" } },
+  { id: "finance", label: { bm: "Untung, Ads & e-Invoice", en: "Profit, Ads & Tax" } },
+  { id: "customer", label: { bm: "Live & Pelanggan", en: "Live & Repeat Buyers" } },
+  { id: "agency", label: { bm: "Creator & Agensi", en: "Creators & Agency" } },
+];
+
 export interface AiModuleConfig {
   id: number;
   slug: string;
   minPlan: PlanId;
   creditCost: number;
-  category: "content" | "profit" | "operations";
+  category: ModuleCategory;
   iconName: string;
   title: Record<UiLang, string>;
   shortTitle: Record<UiLang, string>;
@@ -299,7 +310,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "winning-product-radar",
     minPlan: "pro",
     creditCost: 4,
-    category: "profit",
+    category: "product",
     iconName: "Radar",
     title: {
       bm: "AI Winning Product Radar",
@@ -367,7 +378,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "net-profit-pricing-simulator",
     minPlan: "pro",
     creditCost: 4,
-    category: "profit",
+    category: "finance",
     iconName: "Calculator",
     title: {
       bm: "AI Net-Profit & Pricing Simulator",
@@ -449,7 +460,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "live-copilot-teleprompter",
     minPlan: "pro",
     creditCost: 4,
-    category: "operations",
+    category: "customer",
     iconName: "Radio",
     title: {
       bm: "AI Live Co-Pilot & Teleprompter",
@@ -503,7 +514,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "video-audit-ad-readiness",
     minPlan: "pro",
     creditCost: 4,
-    category: "profit",
+    category: "finance",
     iconName: "Gauge",
     title: {
       bm: "AI Video Audit & Ad-Readiness Scorer",
@@ -557,7 +568,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "creator-vetting-sample-tracker",
     minPlan: "brand",
     creditCost: 5,
-    category: "operations",
+    category: "agency",
     iconName: "UserCheck",
     title: {
       bm: "AI Creator Vetting & Sample Tracker",
@@ -625,7 +636,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     slug: "smart-reply-review-to-content",
     minPlan: "brand",
     creditCost: 3,
-    category: "operations",
+    category: "customer",
     iconName: "MessageSquareHeart",
     title: {
       bm: "AI Smart Reply & Review-to-Content",
@@ -675,6 +686,468 @@ export const AI_MODULES: AiModuleConfig[] = [
         key: "customerMessage",
         label: { bm: "Komen / DM / Ulasan Pelanggan", en: "Customer Comment / DM / Review" },
         placeholder: { bm: "Tampal mesej atau ulasan pelanggan di sini...", en: "Paste customer message or review here..." },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 11,
+    slug: "einvoice-sst-helper",
+    minPlan: "pro",
+    creditCost: 4,
+    category: "finance",
+    iconName: "ReceiptText",
+    title: {
+      bm: "AI e-Invoice & SST Helper (LHDN)",
+      en: "AI e-Invoice & SST Helper (LHDN)",
+    },
+    shortTitle: { bm: "11. e-Invoice & SST", en: "11. e-Invoice & SST" },
+    problemSolved: {
+      bm: "Masalah #11: Tak tahu bila wajib guna e-Invoice LHDN, kiraan SST salah & rekod jualan tak lengkap",
+      en: "Problem #11: Unsure about LHDN e-Invoice rules, SST calculation errors & incomplete sales records",
+    },
+    description: {
+      bm: "Sediakan rekod jualan mengikut format e-Invoice LHDN, kira SST pada setiap transaksi dan tandakan item wajib yang perlu semakan sebelum hantar.",
+      en: "Format sales records for LHDN e-Invoice, calculate SST per transaction, and flag mandatory fields before submission.",
+    },
+    upsellTeaser: {
+      bm: "Elak denda & kesilapan rekod cukai! Susun format e-Invoice LHDN & kiraan SST automatik di Pelan Pro (RM99).",
+      en: "Avoid tax filing mistakes! Format LHDN e-Invoice records & calculate SST accurately in Pro (RM99).",
+    },
+    blurredPreview: {
+      bm: "🧾 SEMAKAN e-INVOICE LHDN & SST\n• Jumlah Jualan: RM12,400.00 | SST (6%/8%): RM744.00\n• Status Mandatory: Perlu TIN Pembeli / Consolidated e-Invoice bulanan...",
+      en: "🧾 LHDN e-INVOICE & SST SUMMARY\n• Sales Total: RM12,400.00 | SST: RM744.00\n• Filing Checklist: Consolidated e-Invoice eligible within 7 days of month-end...",
+    },
+    sampleInput: {
+      businessName: "Kedai Fz Beauty Enterprise (SSM)",
+      annualRevenue: "RM450,000 / tahun",
+      transactionSummary: "Jualan TikTok Shop & Shopee bulan ini: 310 pesanan, jumlah kasar RM12,400, kos pos RM1,200, komisen platform RM1,100",
+      sstRegistered: "Belum daftar SST (semak ambang RM500k)",
+    },
+    fields: [
+      {
+        key: "businessName",
+        label: { bm: "Nama Perniagaan / Kedai", en: "Business / Store Name" },
+        placeholder: { bm: "Cth: Fz Beauty Enterprise", en: "e.g., Fz Beauty Enterprise" },
+        type: "text",
+      },
+      {
+        key: "annualRevenue",
+        label: { bm: "Anggaran Jualan Tahunan", en: "Estimated Annual Revenue" },
+        placeholder: { bm: "Cth: RM450,000 / tahun", en: "e.g., RM450,000 / year" },
+        type: "text",
+      },
+      {
+        key: "sstRegistered",
+        label: { bm: "Status Pendaftaran SST", en: "SST Registration Status" },
+        placeholder: { bm: "Pilih status SST", en: "Select SST status" },
+        type: "select",
+        options: [
+          { value: "Belum daftar SST (semak ambang RM500k)", label: { bm: "Belum daftar SST (Semak ambang)", en: "Not SST Registered (Check threshold)" } },
+          { value: "Berdaftar SST (6% / 8% / 10%)", label: { bm: "Sudah berdaftar SST", en: "SST Registered" } },
+        ],
+      },
+      {
+        key: "transactionSummary",
+        label: { bm: "Ringkasan Transaksi / Jualan Bulan Ini", en: "Monthly Sales / Transaction Summary" },
+        placeholder: { bm: "Nyatakan jumlah pesanan, nilai jualan, platform & caj...", en: "Enter order count, gross sales, platform & fees..." },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 12,
+    slug: "listing-seo-optimizer",
+    minPlan: "pro",
+    creditCost: 3,
+    category: "product",
+    iconName: "SearchCheck",
+    title: {
+      bm: "AI Listing SEO Optimizer (Shopee & TikTok)",
+      en: "AI Listing SEO Optimizer (Shopee & TikTok)",
+    },
+    shortTitle: { bm: "12. SEO Listing", en: "12. Listing SEO" },
+    problemSolved: {
+      bm: "Masalah #12: Produk tak dijumpai dalam carian Shopee & TikTok Shop walaupun kualiti bagus",
+      en: "Problem #12: Products invisible in Shopee & TikTok Shop search despite great quality",
+    },
+    description: {
+      bm: "Cadangkan tajuk berkuasa carian, kata kunci (keywords) tempatan dan deskripsi produk untuk Shopee serta TikTok Shop beserta penjelasan sebab setiap pilihan.",
+      en: "Generate search-ranked titles, local keywords, and high-converting descriptions for Shopee & TikTok Shop with clear reasoning.",
+    },
+    upsellTeaser: {
+      bm: "Naikkan kedudukan produk anda di halaman pertama carian Shopee & TikTok Shop — Buka di Pelan Pro (RM99)!",
+      en: "Rank your product listings higher in Shopee & TikTok Shop search — Unlock in Pro (RM99)!",
+    },
+    blurredPreview: {
+      bm: "🔍 TAJUK SEO SHOPEE (120 Aksara):\n[READY STOCK MY] Pencuci Kerak Mozek Tandas & Kuali Hitam 500ml...\n🔑 10 KATA KUNCI CARIAN TINGGI: pencuci mozek kuning, hilangkan kerak...",
+      en: "🔍 SHOPEE SEO TITLE (120 Chars):\n[READY STOCK MY] Magic Bathroom Tile & Burnt Pan Stain Remover 500ml...\n🔑 TOP 10 SEARCH KEYWORDS: tile stain remover, toilet cleaner...",
+    },
+    sampleInput: {
+      productName: "Botol Air Thermos Tahan Sejuk 24 Jam 1000ml Stainless Steel",
+      platform: "Shopee Malaysia & TikTok Shop",
+      keySpecs: "Kapasiti 1 Liter, Stainless Steel 304, tahan sejuk 24 jam, tahan panas 12 jam, percuma straw & berus",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk", en: "Product Name" },
+        placeholder: { bm: "Cth: Botol Air Thermos 1000ml", en: "e.g., 1000ml Insulated Thermos Bottle" },
+        type: "text",
+      },
+      {
+        key: "platform",
+        label: { bm: "Platform Sasaran", en: "Target Platform" },
+        placeholder: { bm: "Shopee / TikTok Shop / Kedua-dua", en: "Shopee / TikTok Shop / Both" },
+        type: "select",
+        options: [
+          { value: "Shopee Malaysia & TikTok Shop", label: { bm: "Shopee & TikTok Shop", en: "Shopee & TikTok Shop" } },
+          { value: "Shopee Malaysia Sahaja", label: { bm: "Shopee Malaysia Sahaja", en: "Shopee Malaysia Only" } },
+          { value: "TikTok Shop Malaysia Sahaja", label: { bm: "TikTok Shop Sahaja", en: "TikTok Shop Only" } },
+        ],
+      },
+      {
+        key: "keySpecs",
+        label: { bm: "Spesifikasi, Saiz & Hadiah Percuma", en: "Specs, Size & Freebies" },
+        placeholder: { bm: "Nyatakan bahan, kapasiti, waranti, ready stock...", en: "List materials, capacity, warranty, ready stock..." },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 13,
+    slug: "product-image-thumbnail-planner",
+    minPlan: "starter",
+    creditCost: 3,
+    category: "content",
+    iconName: "Image",
+    title: {
+      bm: "AI Product Image & Thumbnail Planner",
+      en: "AI Product Image & Thumbnail Planner",
+    },
+    shortTitle: { bm: "13. Imej & Thumbnail", en: "13. Image & Thumbnail" },
+    problemSolved: {
+      bm: "Masalah #13: Gambar produk kurang menarik & thumbnail video tak dapat klik (CTR rendah)",
+      en: "Problem #13: Unattractive product photos & low-CTR video thumbnails",
+    },
+    description: {
+      bm: "Cadangkan 5 susun atur gambar produk (galeri Shopee/TikTok), teks overlay yang menonjol dan 3 konsep thumbnail video untuk diuji A/B.",
+      en: "Plan 5 high-converting product gallery layouts, bold text overlays, and 3 A/B-testable video thumbnail concepts.",
+    },
+    upsellTeaser: {
+      bm: "Tingkatkan kadar klik (CTR) gambar & thumbnail produk anda tanpa upah designer — Pelan Starter (RM39)!",
+      en: "Boost click-through rate on your product photos & thumbnails without hiring a designer — Starter (RM39)!",
+    },
+    blurredPreview: {
+      bm: "📸 PELAN 5 GAMBAR GALERI:\nSlide 1 (Hero): Latar cerah + lencana 'READY STOCK MY' + teks besar...\n🎬 3 KONSEP THUMBNAIL VIDEO: Split-screen 'Sebelum vs Selepas'...",
+      en: "📸 5-SLIDE GALLERY PLAN:\nSlide 1 (Hero): Clean contrast + 'READY STOCK MY' badge + bold hook...\n🎬 3 THUMBNAIL CONCEPTS: Split-screen 'Before vs After'...",
+    },
+    sampleInput: {
+      productName: "Kipas Leher Portable Tanpa Bilah (Bladeless Neck Fan)",
+      sellingPrice: "RM28.90",
+      mainSellingPoint: "Sejuk 360 darjah, tak sangkut rambut/tudung, bunyi senyap, tahan 6 jam",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk", en: "Product Name" },
+        placeholder: { bm: "Cth: Kipas Leher Tanpa Bilah", en: "e.g., Bladeless Portable Neck Fan" },
+        type: "text",
+      },
+      {
+        key: "sellingPrice",
+        label: { bm: "Harga / Tawaran", en: "Price / Promo Offer" },
+        placeholder: { bm: "Cth: RM28.90 + Free Shipping", en: "e.g., RM28.90 + Free Shipping" },
+        type: "text",
+      },
+      {
+        key: "mainSellingPoint",
+        label: { bm: "Kelebihan Visual Utama", en: "Main Visual Selling Point" },
+        placeholder: { bm: "Apa yang paling menyerlah bila dilihat dalam gambar?", en: "What stands out most visually?" },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 14,
+    slug: "stock-restock-alert",
+    minPlan: "pro",
+    creditCost: 3,
+    category: "product",
+    iconName: "PackageCheck",
+    title: {
+      bm: "AI Stock & Restock Alert",
+      en: "AI Stock & Restock Alert",
+    },
+    shortTitle: { bm: "14. Stok & Restock", en: "14. Stock & Restock" },
+    problemSolved: {
+      bm: "Masalah #14: Stok habis tanpa disedari (hilang jualan) atau terlebih stok mengikat modal",
+      en: "Problem #14: Unexpected stockouts losing momentum, or overstocking tying up cash flow",
+    },
+    description: {
+      bm: "Kira kadar jualan harian, berapa hari baki stok mampu bertahan, tarikh wajib tempah semula (reorder point) & kuantiti restock optimum.",
+      en: "Calculate daily sales velocity, days of stock remaining, exact reorder date, and optimal restock quantity.",
+    },
+    upsellTeaser: {
+      bm: "Jangan biar produk viral terhenti sebab kehabisan stok! Kawal baki hari stok & kuantiti restock di Pelan Pro (RM99).",
+      en: "Never kill a viral product with stockouts! Track stock runway & restock alerts in Pro (RM99).",
+    },
+    blurredPreview: {
+      bm: "📦 AMARAN STOK: KRITIKAL (TINGGAL 9 HARI!)\n• Jualan Purata: 18 unit/hari | Lead Time Supplier: 10 hari\n• CADANGAN RESTOCK SEGERA: Tempah 450 unit hari ini...",
+      en: "📦 STOCK STATUS: CRITICAL (9 DAYS LEFT!)\n• Avg Velocity: 18 units/day | Supplier Lead Time: 10 days\n• REORDER NOW: Order 450 units today...",
+    },
+    sampleInput: {
+      productName: "Tudung Bawal Cotton Voile — Warna Hitam & Nude",
+      currentStock: "160",
+      dailySales: "18",
+      leadTimeDays: "10",
+      unitCostRM: "9.50",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk / SKU", en: "Product / SKU Name" },
+        placeholder: { bm: "Cth: Tudung Bawal Hitam", en: "e.g., Cotton Scarf Black SKU" },
+        type: "text",
+      },
+      {
+        key: "currentStock",
+        label: { bm: "Baki Stok Semasa (Unit)", en: "Current Stock (Units)" },
+        placeholder: { bm: "160", en: "160" },
+        type: "number",
+      },
+      {
+        key: "dailySales",
+        label: { bm: "Purata Jualan Sehari (Unit)", en: "Average Daily Sales (Units)" },
+        placeholder: { bm: "18", en: "18" },
+        type: "number",
+      },
+      {
+        key: "leadTimeDays",
+        label: { bm: "Tempoh Sampai Dari Supplier (Hari)", en: "Supplier Lead Time (Days)" },
+        placeholder: { bm: "10", en: "10" },
+        type: "number",
+      },
+      {
+        key: "unitCostRM",
+        label: { bm: "Kos Seunit (RM)", en: "Unit Cost (RM)" },
+        placeholder: { bm: "9.50", en: "9.50" },
+        type: "number",
+      },
+    ],
+  },
+  {
+    id: 15,
+    slug: "repeat-buyer-booster",
+    minPlan: "pro",
+    creditCost: 3,
+    category: "customer",
+    iconName: "HeartHandshake",
+    title: {
+      bm: "AI Repeat Buyer Booster",
+      en: "AI Repeat Buyer Booster",
+    },
+    shortTitle: { bm: "15. Repeat Buyer", en: "15. Repeat Buyers" },
+    problemSolved: {
+      bm: "Masalah #15: Pelanggan beli sekali terus hilang, tiada ulasan 5 bintang & tiada pembelian kedua",
+      en: "Problem #15: One-time buyers disappear with zero reviews and zero repeat orders",
+    },
+    description: {
+      bm: "Jana rangkaian 3 mesej susulan selepas pembelian (Hari 1 Terima Barang, Hari 5 Minta Ulasan Sopan, Hari 21 Tawaran Repeat Order) untuk WhatsApp & Chat Shopee/TikTok.",
+      en: "Generate a 3-step post-purchase message flow (Day 1 Delivery Check, Day 5 Polite Review Request, Day 21 Repeat Offer) for WhatsApp & Shopee/TikTok Chat.",
+    },
+    upsellTeaser: {
+      bm: "Kos tarik pembeli baru makin mahal! Tukar pembeli lama jadi pelanggan tetap & dapatkan review 5 bintang di Pelan Pro (RM99).",
+      en: "New customer acquisition is expensive! Turn buyers into repeat customers & 5-star reviews in Pro (RM99).",
+    },
+    blurredPreview: {
+      bm: "💌 HARI 1 (TERIMA BARANG): 'Hai sis! Barang dah selamat sampai ya...'\n⭐ HARI 5 (MINTA ULASAN): 'Kalau puas hati, sudi tinggalkan rating...'\n🎁 HARI 21 (REPEAT ORDER): 'Khas untuk pelanggan setia, baucar RM5...'",
+      en: "💌 DAY 1 (DELIVERY): 'Hi! Saw your parcel arrived safely...'\n⭐ DAY 5 (REVIEW): 'If you love it, a quick review means the world...'\n🎁 DAY 21 (REPEAT): 'Exclusive RM5 loyalty voucher just for you...'",
+    },
+    sampleInput: {
+      productName: "Kopi Pracampuran Tanpa Gula (1 Kotak 15 Sachet)",
+      repeatCycleDays: "21 hari",
+      loyaltyOffer: "Diskaun RM5 atau Percuma 3 sachet tambahan untuk pembelian kedua",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk Dibeli", en: "Purchased Product Name" },
+        placeholder: { bm: "Cth: Kopi Tanpa Gula 15 Sachet", en: "e.g., Sugar-Free Coffee 15 Sachets" },
+        type: "text",
+      },
+      {
+        key: "repeatCycleDays",
+        label: { bm: "Tempoh Habis Guna (Hari)", en: "Typical Reorder Cycle (Days)" },
+        placeholder: { bm: "Cth: 21 hari / 30 hari", en: "e.g., 21 days / 30 days" },
+        type: "text",
+      },
+      {
+        key: "loyaltyOffer",
+        label: { bm: "Tawaran Khas Pembelian Semula", en: "Repeat Purchase Offer" },
+        placeholder: { bm: "Cth: Baucar RM5 / Free Gift", en: "e.g., RM5 Voucher / Free Gift" },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 16,
+    slug: "claim-safety-checker",
+    minPlan: "starter",
+    creditCost: 2,
+    category: "content",
+    iconName: "Scale",
+    title: {
+      bm: "AI Claim Safety Checker (Platform & KPDN)",
+      en: "AI Claim Safety Checker (Platform & KPDN)",
+    },
+    shortTitle: { bm: "16. Semak Tuntutan KPDN", en: "16. Claim Safety Check" },
+    problemSolved: {
+      bm: "Masalah #16: Ayat tuntutan melampau ('Halal', '100% asli', 'tahan selamanya') buat listing disekat & berisiko KPDN",
+      en: "Problem #16: Unverified claims ('Halal', '100% original', 'cures') cause listing takedowns & regulatory issues",
+    },
+    description: {
+      bm: "Semak tuntutan khusus dalam listing & iklan (sijil Halal JAKIM, KKM/NOT, jaminan waranti & tuntutan asli), tandakan risiko pengawal/platform dan tulis semula versi selamat.",
+      en: "Audit specific listing claims (Halal certification, KKM/NOT, warranty & authenticity claims), flag compliance risks, and rewrite safely.",
+    },
+    upsellTeaser: {
+      bm: "Pastikan listing & iklan anda patuh garis panduan KPDN, KKM & platform sebelum kena sekat — Pelan Starter (RM39)!",
+      en: "Keep your listings compliant with local regulations & platform rules before takedowns — Starter (RM39)!",
+    },
+    blurredPreview: {
+      bm: "⚖️ AUDIT TUNTUTAN PRODUK:\n🔴 'Halal JAKIM' tanpa nombor rujukan sah → Risiko KPDN!\n✅ CADANGAN SELAMAT: 'Bahan mesra muslim / Sijil Halal No. MS...'",
+      en: "⚖️ PRODUCT CLAIM AUDIT:\n🔴 Unverified 'Halal' / '100% Cure' claim → High regulatory risk!\n✅ SAFE REWRITE: 'Muslim-friendly ingredients / Certified Ref...'",
+    },
+    sampleInput: {
+      productName: "Madu Kelulut Asli Kampung 500g",
+      certifications: "Tiada sijil Halal JAKIM rasmi lagi, tiada ujian makmal bertulis",
+      claimText: "100% Madu Asli Halal! Dijamin menyembuhkan batuk kronik, kencing manis dan memberi tenaga serta-merta. Tahan selamanya tak pernah rosak!",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk", en: "Product Name" },
+        placeholder: { bm: "Cth: Madu Kelulut 500g", en: "e.g., Raw Stingless Bee Honey 500g" },
+        type: "text",
+      },
+      {
+        key: "certifications",
+        label: { bm: "Sijil / Bukti Yang Anda Ada", en: "Certifications / Proof You Actually Have" },
+        placeholder: { bm: "Cth: Ada KKM NOT / Tiada sijil Halal JAKIM lagi...", en: "e.g., KKM NOT registered / No Halal cert yet..." },
+        type: "text",
+      },
+      {
+        key: "claimText",
+        label: { bm: "Tampal Ayat Tuntutan Listing / Iklan", en: "Paste Listing / Ad Claims to Audit" },
+        placeholder: { bm: "Tampal ayat jualan yang mengandungi tuntutan produk...", en: "Paste sales copy containing product claims..." },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 17,
+    slug: "creator-outreach-writer",
+    minPlan: "brand",
+    creditCost: 3,
+    category: "agency",
+    iconName: "Send",
+    title: {
+      bm: "AI Creator Outreach Writer (DM & Emel)",
+      en: "AI Creator Outreach Writer (DM & Email)",
+    },
+    shortTitle: { bm: "17. Outreach Creator", en: "17. Creator Outreach" },
+    problemSolved: {
+      bm: "Masalah #17: Susah ajak creator berkualiti & mesej pertama selalu kena 'seen' tanpa balas",
+      en: "Problem #17: Hard to recruit quality creators & cold outreach messages get ignored",
+    },
+    description: {
+      bm: "Tulis 3 variasi DM TikTok/WhatsApp & 1 emel kolaborasi yang diperibadikan ikut niche creator dengan tawaran komisen + sampel yang sukar ditolak.",
+      en: "Write 3 personalized TikTok/WhatsApp DM variations & 1 collab email tailored to the creator's niche with a clear irresistible offer.",
+    },
+    upsellTeaser: {
+      bm: "Tarik lebih ramai creator berkualiti balas DM anda! Eksklusif untuk pasukan di Pelan Brand / Agency (RM249).",
+      en: "Get more top creators replying to your collab DMs! Exclusive to teams on Brand / Agency (RM249).",
+    },
+    blurredPreview: {
+      bm: "📩 DM PENDEK (KADAR BALAS TINGGI):\n'Hai @nama! Suka gila tengok video deko dapur awak semalam — gaya santai tu memang ngam...'\n📧 EMEL KOLABORASI RASMI + TAWARAN KOMISEN 20%...",
+      en: "📩 HIGH-REPLY SHORT DM:\n'Hey @handle! Loved your kitchen organization clip yesterday—your style fits our product...'\n📧 FORMAL COLLAB EMAIL + 20% COMMISSION OFFER...",
+    },
+    sampleInput: {
+      creatorProfile: "@dapur_aisyah — 25k followers, fokus konten masak ringkas & deko dapur rumah sewa",
+      productName: "Set Pisau Dapur Anti-Karat 6-dalam-1",
+      collabOffer: "Sampel percuma bernilai RM59 + Komisen Affiliate 20% + Bonus RM200 jika capai 50 jualan",
+    },
+    fields: [
+      {
+        key: "creatorProfile",
+        label: { bm: "Profil / Gaya Konten Creator", en: "Creator Profile / Content Style" },
+        placeholder: { bm: "Cth: @dapur_aisyah, 25k followers, konten masak ringkas", en: "e.g., @kitchen_amy, 25k followers, quick recipes" },
+        type: "text",
+      },
+      {
+        key: "productName",
+        label: { bm: "Produk Untuk Kolaborasi", en: "Product for Collaboration" },
+        placeholder: { bm: "Cth: Set Pisau Dapur 6-dalam-1", en: "e.g., 6-in-1 Stainless Knife Set" },
+        type: "text",
+      },
+      {
+        key: "collabOffer",
+        label: { bm: "Tawaran Komisen / Sampel / Bonus", en: "Commission / Sample / Bonus Offer" },
+        placeholder: { bm: "Nyatakan % komisen, sampel percuma & insentif...", en: "State commission %, free sample & bonus..." },
+        type: "textarea",
+      },
+    ],
+  },
+  {
+    id: 18,
+    slug: "competitor-price-scanner",
+    minPlan: "brand",
+    creditCost: 4,
+    category: "agency",
+    iconName: "TrendingUp",
+    title: {
+      bm: "AI Competitor Price Scanner",
+      en: "AI Competitor Price Scanner",
+    },
+    shortTitle: { bm: "18. Imbas Harga Pesaing", en: "18. Competitor Pricing" },
+    problemSolved: {
+      bm: "Masalah #18: Tak tahu kedudukan harga pesaing di Shopee/TikTok — letak terlalu mahal tak laku, terlalu murah margin bocor",
+      en: "Problem #18: Pricing blind against Shopee/TikTok competitors — too high loses sales, too low kills margin",
+    },
+    description: {
+      bm: "Bandingkan harga, baucar & pakej pesaing utama anda, kemudian cadangkan strategi harga pintar (Bundle, Value-Add, Anchor Price) tanpa terjebak perang harga.",
+      en: "Compare your price, vouchers & bundles against top competitors and get smart pricing strategies without entering a race-to-the-bottom price war.",
+    },
+    upsellTeaser: {
+      bm: "Menang jualan tanpa buang harga! Banding strategi harga pesaing di Pelan Brand / Agency (RM249).",
+      en: "Win sales without slashing prices! Analyze competitor pricing strategies in Brand / Agency (RM249).",
+    },
+    blurredPreview: {
+      bm: "📊 PETA HARGA PESAING:\n• Pesaing A: RM29.90 (Tiada Free Gift) | Pesaing B: RM35.00\n• STRATEGI MENANG ANDA: Kekalkan RM34.90 + Tambah Free Gift kos RM1.50 (Nilai nampak RM15)...",
+      en: "📊 COMPETITOR PRICE MAP:\n• Competitor A: RM29.90 (No Freebie) | Competitor B: RM35.00\n• WINNING STRATEGY: Hold RM34.90 + Add RM1.50 perceived-value gift...",
+    },
+    sampleInput: {
+      productName: "Vacuum Cordless Kereta 12000Pa",
+      yourPriceAndCost: "Harga saya RM49.90 (Kos modal RM19.00)",
+      competitorPrices: "Pesaing A jual RM38.90 (tiada waranti), Pesaing B jual RM45.00 (rating 4.7), Pesaing C Mall jual RM69.00 (waranti 1 tahun)",
+    },
+    fields: [
+      {
+        key: "productName",
+        label: { bm: "Nama Produk", en: "Product Name" },
+        placeholder: { bm: "Cth: Vacuum Cordless Kereta 12000Pa", en: "e.g., 12000Pa Cordless Car Vacuum" },
+        type: "text",
+      },
+      {
+        key: "yourPriceAndCost",
+        label: { bm: "Harga Jualan & Kos Modal Anda", en: "Your Selling Price & Unit Cost" },
+        placeholder: { bm: "Cth: Jual RM49.90, Kos RM19.00", en: "e.g., Selling RM49.90, Cost RM19.00" },
+        type: "text",
+      },
+      {
+        key: "competitorPrices",
+        label: { bm: "Senarai Harga & Promo Pesaing (Shopee/TikTok)", en: "Competitor Prices & Offers (Shopee/TikTok)" },
+        placeholder: { bm: "Nyatakan 2-3 harga pesaing, baucar, rating atau free gift mereka...", en: "List 2-3 competitor prices, vouchers, ratings or freebies..." },
         type: "textarea",
       },
     ],

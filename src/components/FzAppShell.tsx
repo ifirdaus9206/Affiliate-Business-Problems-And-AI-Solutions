@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Crown,
   LayoutDashboard,
@@ -12,8 +12,14 @@ import {
   X,
   Globe,
   Flame,
+  Search,
+  Store,
 } from "lucide-react";
-import { AI_MODULES, getModuleById } from "@/lib/modules";
+import {
+  AI_MODULES,
+  MODULE_CATEGORIES,
+  getModuleById,
+} from "@/lib/modules";
 import {
   PLANS,
   PLAN_ORDER,
@@ -34,14 +40,28 @@ type ActiveTab =
   | { type: "pricing" }
   | { type: "finance" };
 
+const STORE_PROFILES = [
+  "Kedai Utama (Fz Store)",
+  "Klien 2 — Skincare & Beauty",
+  "Klien 3 — Gajet & Rumah",
+];
+
 export default function FzAppShell() {
   const [lang, setLang] = useState<UiLang>("bm");
   const [currentPlan, setCurrentPlan] = useState<PlanId>("trial");
   const [creditsLeft, setCreditsLeft] = useState<number>(PLANS.trial.credits);
   const [activeTab, setActiveTab] = useState<ActiveTab>({ type: "overview" });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarQuery, setSidebarQuery] = useState("");
+  const [activeStore, setActiveStore] = useState(STORE_PROFILES[0]);
+  const [trialRemainingText, setTrialRemainingText] = useState<string>("");
 
-  // Support direct test links: ?plan=brand | ?demo=all | ?test=all (unlocks 10/10)
+  const [checkoutState, setCheckoutState] = useState<{
+    planId: PlanId;
+    billingCycle: "monthly" | "annual";
+  } | null>(null);
+
+  // Support direct test links: ?plan=brand | ?demo=all | ?test=all (unlocks 18/18)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -49,7 +69,7 @@ export default function FzAppShell() {
     const demoParam = params.get("demo")?.toLowerCase();
     const testParam = params.get("test")?.toLowerCase();
 
-    if (demoParam === "all" || testParam === "all" || testParam === "10") {
+    if (demoParam === "all" || testParam === "all" || testParam === "18" || testParam === "10") {
       setCurrentPlan("brand");
       setCreditsLeft(PLANS.brand.credits);
     } else if (
@@ -63,13 +83,39 @@ export default function FzAppShell() {
     }
   }, []);
 
-  const [checkoutState, setCheckoutState] = useState<{
-    planId: PlanId;
-    billingCycle: "monthly" | "annual";
-  } | null>(null);
+  // Genuine, non-resetting 7-day Trial Timer persisted in localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const KEY = "fz_ai_trial_started_at";
+    let startMs = Number(window.localStorage.getItem(KEY));
+    if (!startMs || Number.isNaN(startMs)) {
+      startMs = Date.now();
+      window.localStorage.setItem(KEY, String(startMs));
+    }
+    const endMs = startMs + 7 * 24 * 60 * 60 * 1000;
+
+    const updateTimer = () => {
+      const diff = Math.max(0, endMs - Date.now());
+      const days = Math.floor(diff / (24 * 60 * 60 * 1000));
+      const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+      const mins = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+      if (diff <= 0) {
+        setTrialRemainingText(lang === "bm" ? "Tamat tempoh" : "Expired");
+      } else {
+        setTrialRemainingText(
+          lang === "bm" ? `${days}h ${hours}j ${mins}m` : `${days}d ${hours}h ${mins}m`
+        );
+      }
+    };
+
+    updateTimer();
+    const timer = window.setInterval(updateTimer, 60000);
+    return () => window.clearInterval(timer);
+  }, [lang]);
 
   const txt = t(lang);
   const plan = PLANS[currentPlan];
+  const totalModules = AI_MODULES.length;
   const creditPct = Math.max(0, Math.min(100, (creditsLeft / plan.credits) * 100));
   const isLowCredits = creditPct <= 25 && currentPlan !== "brand";
 
@@ -91,17 +137,34 @@ export default function FzAppShell() {
     }
   }
 
-  const contentModules = AI_MODULES.filter((m) => m.category === "content");
-  const profitModules = AI_MODULES.filter((m) => m.category === "profit");
-  const opsModules = AI_MODULES.filter((m) => m.category === "operations");
+  const filteredSidebarModules = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return AI_MODULES;
+    return AI_MODULES.filter(
+      (m) =>
+        m.title.bm.toLowerCase().includes(q) ||
+        m.title.en.toLowerCase().includes(q) ||
+        m.shortTitle.bm.toLowerCase().includes(q) ||
+        String(m.id) === q
+    );
+  }, [sidebarQuery]);
+
+  const sidebarGroups = MODULE_CATEGORIES.filter((c) => c.id !== "all").map((cat) => ({
+    label: cat.label[lang],
+    list: filteredSidebarModules.filter((m) => m.category === cat.id),
+  })).filter((g) => g.list.length > 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#06060b] text-slate-100">
-      {/* Trial 48-Hour Urgency Promotion Banner */}
-      {currentPlan === "trial" && (
-        <div className="bg-gradient-to-r from-amber-600/25 via-pink-600/25 to-amber-600/25 border-b border-amber-500/30 px-4 py-2">
+      {/* Real Persisted 7-Day Trial Banner (Never Resets on Refresh) */}
+      {currentPlan === "trial" && trialRemainingText && (
+        <div className="bg-gradient-to-r from-amber-600/20 via-pink-600/20 to-amber-600/20 border-b border-amber-500/30 px-4 py-2">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs">
-            <span className="font-medium text-amber-100">{txt.trialBannerText}</span>
+            <span className="font-medium text-amber-100">
+              {lang === "bm"
+                ? `⏳ Baki Trial 7 Hari anda: ${trialRemainingText} — Naik taraf ke Pelan Pro (14 modul) dengan harga pengenalan RM79 bulan pertama.`
+                : `⏳ Your 7-Day Trial remaining: ${trialRemainingText} — Upgrade to Pro (14 modules) at intro RM79 for month 1.`}
+            </span>
             <button
               onClick={() => setCheckoutState({ planId: "pro", billingCycle: "monthly" })}
               className="rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
@@ -145,20 +208,18 @@ export default function FzAppShell() {
             </button>
           </div>
 
-          {/* Right: Demo Plan Switcher (Always visible on mobile & desktop) + Bilingual Toggle */}
+          {/* Right: Demo Plan Switcher (Always visible) + Bilingual Toggle */}
           <div className="flex items-center gap-1.5 sm:gap-3">
-            {/* Quick 1-Tap Unlock 10/10 Test Button when not on Brand */}
             {currentPlan !== "brand" && (
               <button
                 onClick={() => handleSwitchPlanDemo("brand")}
                 className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
-                title="Buka semua 10/10 modul untuk ujian"
+                title={`Buka semua ${totalModules}/${totalModules} modul untuk ujian`}
               >
-                <span>🔓 10/10</span>
+                <span>🔓 {totalModules}/{totalModules}</span>
               </button>
             )}
 
-            {/* Founder Plan Preview Switcher */}
             <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#10101a] px-2 py-1">
               <span className="text-[11px] text-slate-400 hidden lg:inline">{txt.demoPlanLabel}</span>
               <select
@@ -168,18 +229,17 @@ export default function FzAppShell() {
               >
                 {PLAN_ORDER.map((pid) => (
                   <option key={pid} value={pid} className="bg-[#10101a] text-white">
-                    {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/10)
+                    {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Bilingual Toggle (BM | EN) */}
             <div className="inline-flex items-center rounded-xl border border-white/10 bg-[#10101a] p-0.5">
               <Globe className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
               <button
                 onClick={() => setLang("bm")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                className={`rounded-lg px-2 py-1 text-xs font-bold transition cursor-pointer ${
                   lang === "bm"
                     ? "bg-amber-400 text-slate-950"
                     : "text-slate-400 hover:text-white"
@@ -189,7 +249,7 @@ export default function FzAppShell() {
               </button>
               <button
                 onClick={() => setLang("en")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                className={`rounded-lg px-2 py-1 text-xs font-bold transition cursor-pointer ${
                   lang === "en"
                     ? "bg-amber-400 text-slate-950"
                     : "text-slate-400 hover:text-white"
@@ -217,10 +277,46 @@ export default function FzAppShell() {
         {/* Sidebar */}
         <aside
           className={`${
-            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-16" : "hidden"
-          } lg:block w-64 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
+            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-20" : "hidden"
+          } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
-          <div className="p-3.5 space-y-5">
+          <div className="p-3.5 space-y-4">
+            {/* Multi-Store Profile Switcher (Brand / Agency Feature) */}
+            <div className="rounded-xl border border-white/10 bg-[#10101a] p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase">
+                <span className="flex items-center gap-1">
+                  <Store className="w-3 h-3 text-amber-400" />
+                  {lang === "bm" ? "Profil Kedai / Klien" : "Store / Client Profile"}
+                </span>
+                {!plan.canSwitchProfiles && (
+                  <span className="text-amber-300 flex items-center gap-0.5">
+                    <Lock className="w-2.5 h-2.5" /> Brand
+                  </span>
+                )}
+              </div>
+              {plan.canSwitchProfiles ? (
+                <select
+                  value={activeStore}
+                  onChange={(e) => setActiveStore(e.target.value)}
+                  className="w-full rounded-lg border border-emerald-500/30 bg-[#07070e] px-2.5 py-1.5 text-xs font-semibold text-emerald-200 focus:outline-none cursor-pointer"
+                >
+                  {STORE_PROFILES.map((s) => (
+                    <option key={s} value={s} className="bg-[#10101a] text-white">
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <button
+                  onClick={() => setActiveTab({ type: "pricing" })}
+                  className="w-full text-left rounded-lg border border-white/5 bg-[#07070e] px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-amber-400/40 transition cursor-pointer flex items-center justify-between"
+                >
+                  <span className="truncate">{STORE_PROFILES[0]}</span>
+                  <span className="text-[10px] text-amber-400 font-bold">+Multi</span>
+                </button>
+              )}
+            </div>
+
             {/* Core Navigation */}
             <div className="space-y-1">
               <button
@@ -269,12 +365,20 @@ export default function FzAppShell() {
               </button>
             </div>
 
-            {/* 10 AI Mode Modules Grouped */}
-            {[
-              { label: txt.catContent, list: contentModules },
-              { label: txt.catProfit, list: profitModules },
-              { label: txt.catOps, list: opsModules },
-            ].map((group) => (
+            {/* Sidebar Quick Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={sidebarQuery}
+                onChange={(e) => setSidebarQuery(e.target.value)}
+                placeholder={lang === "bm" ? "Cari 18 modul..." : "Search 18 modules..."}
+                className="w-full rounded-lg border border-white/10 bg-[#10101a] pl-8 pr-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            {/* 18 AI Mode Modules Grouped */}
+            {sidebarGroups.map((group) => (
               <div key={group.label} className="space-y-1">
                 <div className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                   {group.label}
@@ -308,7 +412,7 @@ export default function FzAppShell() {
             ))}
           </div>
 
-          {/* Smart Credit Usage Meter + Low Credit Upgrade Nudge */}
+          {/* Smart Credit Usage Meter */}
           <div className="p-3.5 border-t border-white/10 space-y-3">
             <div className="rounded-xl border border-white/10 bg-[#10101a] p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px]">

@@ -103,7 +103,7 @@ export default function CheckoutModal({
                   Fz AI — {plan.name[lang]} ({billingCycle === "annual" ? "Tahunan" : "Bulanan"})
                 </p>
                 <p className="text-[11px] text-emerald-400">
-                  {plan.unlockedModules.length}/10 Modul • {plan.credits} Kredit AI
+                  {plan.unlockedModules.length}/18 Modul • {plan.credits} Token AI
                 </p>
               </div>
               <div className="text-xl font-black text-amber-300">RM{amountRM}</div>

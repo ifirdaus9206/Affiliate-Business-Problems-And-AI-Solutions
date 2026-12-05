@@ -32,6 +32,14 @@ export function buildUserPrompt(moduleId: number, inputs: Record<string, string>
     8: "Hasilkan skrip sesi Live 30 minit: (1) Skrip Pembukaan & Panggil Penonton Baru, (2) Alur Demo & Storytelling Produk, (3) Jawapan Pantas untuk 5 Soalan/Keraguan Pembeli, (4) Skrip Urgency / Flash Deal untuk paksa checkout.",
     9: "Audit skrip video ini sebelum boost Ads: (1) Skor Kelayakan Ads /100 + Keputusan (LAYAK BOOST / BAIKI DAHULU), (2) Skor 4 Dimensi (Hook 3s, Retention, Trust, CTA), (3) 3 Kesilapan Kritikal, (4) Versi Baiki Segera 5 saat pertama.",
     10: "Hasilkan: (1) 2 Pilihan Balasan Komen/DM pantas yang mesra & mendorong pembelian, (2) Cara profesional redakan keraguan/ulasan negatif, (3) 1 Skrip Video Jawapan (Reply Video 20 saat) untuk tukar soalan ini jadi konten jualan baru.",
+    11: "Sediakan panduan praktikal e-Invoice LHDN & SST Malaysia: (1) Semakan status wajib e-Invoice & ambang SST RM500k berdasarkan jualan tahunan, (2) Jadual kiraan ringkas jualan bersih & anggaran SST, (3) Senarai semak 6 medan wajib (TIN, MSIC, Consolidated e-Invoice) sebelum hantar ke MyInvois.",
+    12: "Hasilkan pengoptimuman SEO Listing Shopee & TikTok Shop: (1) 2 Tajuk SEO berkuasa carian (Shopee 120 aksara & TikTok Shop ringkas), (2) 12 Kata Kunci (Keywords) carian tinggi Malaysia, (3) Deskripsi produk tersusun (Manfaat → Spesifikasi → FAQ), (4) Penjelasan ringkas kenapa tajuk & kata kunci ini dipilih.",
+    13: "Hasilkan pelan visual produk & thumbnail tinggi CTR: (1) Susun atur 5 gambar galeri utama (Slide 1 Hero hingga Slide 5 Trust/Waranti) lengkap dengan cadangan teks overlay & sudut kamera, (2) 3 Konsep Thumbnail Video TikTok/Reels untuk ujian A/B.",
+    14: "Kira & analisis stok: (1) Baki hari stok (Current Stock ÷ Daily Sales), (2) Status Amaran (Selamat / Waspada / Kritikal berbanding Lead Time Supplier), (3) Tarikh wajib tempah semula (Reorder Point + stok keselamatan 7 hari), (4) Cadangan kuantiti restock 30 hari & anggaran modal diperlukan.",
+    15: "Hasilkan rangkaian 3 mesej susulan Repeat Buyer yang sopan & mesra: (1) Mesej Hari 1 selepas barang sampai, (2) Mesej Hari 5 minta ulasan 5 bintang tanpa memaksa, (3) Mesej Hari 21/habis guna dengan tawaran pembelian semula (repeat order).",
+    16: "Lakukan audit keselamatan tuntutan produk (Polisi Platform + KPDN/KKM Malaysia): (1) Tahap Risiko (Rendah/Sederhana/Tinggi), (2) Senarai tuntutan berisiko (cth: Halal tanpa sijil, tuntutan perubatan, jaminan mutlak) beserta sebab risiko, (3) Versi tulis semula 100% patuh peraturan tetapi tetap meyakinkan.",
+    17: "Hasilkan kit Outreach Creator: (1) 3 Variasi DM Pendek TikTok/WhatsApp yang personal & bukan gaya copy-paste, (2) 1 Templat Emel Kolaborasi Rasmi lengkap dengan tawaran komisen, sampel & CTA jelas.",
+    18: "Lakukan analisis harga pesaing: (1) Peta perbandingan kedudukan harga anda vs pesaing, (2) Risiko jika turunkan harga semata-mata, (3) 3 Strategi Menang Tanpa Perang Harga (Value-Add Freebie, Bundle 2-Unit, Anchor Pricing) dengan anggaran kesan margin.",
   };
 
   return `Data Produk / Situasi Pengguna:\n${formatted}\n\nTugasan Anda:\n${taskMap[moduleId] || "Berikan analisis & cadangan tindakan terbaik."}`;
@@ -304,6 +312,142 @@ Tukar ayat pembukaan anda kepada:
 - **Hari 0 (Syarat Sopan):** "Hai ${product}! Terima kasih berminat. Untuk kolaborasi pertama kita mulakan dengan 1 set dulu ya — lepas video naik, HQ akan buka komisen ekstra + set tambahan!"
 - **Hari 3 (Barang Sampai):** "Hai! Sistem tunjuk sampel dah selamat sampai hari ni 🎉 Kalau perlukan cadangan hook paling laku untuk bantu jualan komisen awak, bagitahu ya!"
 - **Hari 7 (Susulan Mesra):** "Hai ${product}, sekadar semak status video sampel kita — kalau dah siap nanti kongsikan kod iklan ya, HQ sedia pertimbangkan untuk *boost* Spark Ads!"`;
+
+    case 11:
+      return isEn
+        ? `### 🧾 LHDN e-Invoice & SST Helper — ${inputs.businessName || "Your Store"}
+- **Annual Revenue Declared:** ${inputs.annualRevenue || "RM450,000 / year"}
+- **SST Threshold Check:** RM500,000/year — ${inputs.sstRegistered || "Monitor closely; register if rolling 12-month taxable sales exceed RM500k."}
+- **e-Invoice Strategy:** Eligible for **Monthly Consolidated e-Invoice** (submit within 7 calendar days after month-end for B2C Shopee/TikTok Shop orders where buyers don't request individual e-Invoices).
+
+#### ✅ Mandatory Pre-Submission Checklist:
+1. Business TIN & SSM Registration Number verified on MyInvois Portal.
+2. Separate Gross Sales vs Platform Fees & Shipping Subsidies cleanly.
+3. Keep Shopee/TikTok monthly settlement statements as audit trail.`
+        : `### 🧾 Panduan Rekod e-Invoice LHDN & SST — ${inputs.businessName || "Kedai Anda"}
+- **Anggaran Jualan Tahunan:** ${inputs.annualRevenue || "RM450,000 / tahun"}
+- **Semakan Ambang SST (RM500,000):** ${inputs.sstRegistered || "Hampir mencecah ambang RM500k — pantau jualan 12 bulan bergulir setiap bulan!"}
+- **Format e-Invoice Disyorkan:** Gunakan **Consolidated e-Invoice (Bil Gabungan Bulanan)** untuk pesanan B2C Shopee/TikTok Shop yang tidak meminta e-Invoice individu (hantar dalam tempoh **7 hari pertama bulan berikutnya** di portal MyInvois).
+
+#### ✅ Senarai Semak Wajib Sebelum Hantar:
+1. Pastikan nombor **TIN Perniagaan**, **No. SSM** & **Kod MSIC** tepat.
+2. Asingkan nilai **Jualan Kasar**, **Baucar Ditanggung Penjual**, dan **Caj Komisen Platform** (invois caj daripada Shopee/TikTok ialah rekod perbelanjaan anda).
+3. Simpan penyata *settlement* bulanan platform sebagai bukti audit LHDN.`;
+
+    case 12:
+      return isEn
+        ? `### 🔍 Shopee & TikTok Shop SEO Listing Kit — ${product}
+- **Shopee SEO Title (High Search):** \`[READY STOCK MY] ${product} | Leakproof Durable Premium Quality + Free Gift\`
+- **TikTok Shop Title (Punchy):** \`${product} — Fast Ship MY + Promo Bundle\`
+- **Top 10 Local Search Keywords:** ready stock malaysia, ${product.toLowerCase()}, murah berkualiti, viral tiktok, hadiah hari jadi, tahan lama, pos laju, best seller, jimat, original.
+- **Why It Works:** Front-loads buyer trust trigger (\`READY STOCK MY\`) + core product keyword + high-intent benefit words.`
+        : `### 🔍 Pengoptimuman SEO Listing (Shopee & TikTok Shop) — ${product}
+- **Tajuk SEO Shopee (Tinggi Carian):** \`[READY STOCK MY] ${product} — Kualiti Premium Tahan Lama + Pos Hari Sama\`
+- **Tajuk Ringkas TikTok Shop:** \`${product} (Viral & Tahan Lama • Ready Stock MY)\`
+- **10 Kata Kunci Carian Tinggi Malaysia:** ready stock malaysia, ${product.toLowerCase()}, viral tiktok, murah berkualiti, tahan lama, barang rumah, pos hari sama, hadiah best, jimat, original.
+- **Kenapa Pilihan Ini Berkesan:** Meletakkan \`[READY STOCK MY]\` di depan meningkatkan kadar klik pembeli Malaysia yang takut barang *pre-order* dari luar negara, manakala kata kunci spesifikasi membantu algoritma carian Shopee/TikTok.`;
+
+    case 13:
+      return isEn
+        ? `### 📸 Product Image & Thumbnail Plan — ${product}
+1. **Slide 1 (Main Hero):** Bright clean background, product angled 30°, top badge \`READY STOCK MY\`, bottom bold bar: **"${inputs.sellingPrice || price} • FAST SHIP"**.
+2. **Slide 2 (Pain vs Solution):** Split-screen showing frustration on left vs effortless result on right.
+3. **Slide 3 (Size & Spec Callout):** Clean arrows pointing to key features (${inputs.mainSellingPoint || "top features"}).
+4. **Slide 4 (In-Use Lifestyle):** Real hand holding/using product to prove true scale.
+5. **Slide 5 (Trust & Packaging):** Show safe bubble-wrap packaging & warranty guarantee.
+- **Video Thumbnail A/B Test:** Test (A) Shocked face + 3-word yellow text vs (B) Close-up Before/After split.`
+        : `### 📸 Pelan 5 Gambar Galeri & 3 Thumbnail Video — ${product}
+1. **Gambar 1 (Hero Utama):** Latar kontras cerah, lencana atas \`READY STOCK MY\`, jalur teks bawah tebal: **"${inputs.sellingPrice || price} • POS HARI SAMA"**.
+2. **Gambar 2 (Sebelum vs Selepas):** Paparan belah dua (*split-screen*) tunjuk beza ketara dalam 1 saat.
+3. **Gambar 3 (Ciri & Kelebihan):** Anak panah kemas tunjuk kelebihan utama (${inputs.mainSellingPoint || "ciri padu produk"}).
+4. **Gambar 4 (Saiz Sebenar Dalam Tangan):** Tunjuk produk sedang digunakan supaya pembeli yakin saiznya tepat.
+5. **Gambar 5 (Pembungkusan & Jaminan):** Tunjuk *bubble wrap* tebal + jaminan tukar ganti jika rosak.
+- **Ujian A/B Thumbnail Video:** Uji Versi A *(Close-up hasil + 3 perkataan kuning tebal)* berbanding Versi B *(Reaksi muka terkejut + tanda anak panah merah)*.`;
+
+    case 14: {
+      const stock = Number(inputs.currentStock || 160);
+      const daily = Math.max(1, Number(inputs.dailySales || 18));
+      const lead = Number(inputs.leadTimeDays || 10);
+      const cost = Number(inputs.unitCostRM || 9.5);
+      const daysLeft = stock / daily;
+      const reorderQty = Math.ceil(daily * 30 + daily * 7 - Math.max(0, stock - daily * lead));
+      const status =
+        daysLeft <= lead
+          ? isEn
+            ? "🔴 CRITICAL — ORDER IMMEDIATELY (Stock will run out before shipment arrives!)"
+            : "🔴 KRITIKAL — TEMPAH HARI INI JUGA (Stok akan licin sebelum barang supplier sampai!)"
+          : daysLeft <= lead + 7
+            ? isEn
+              ? "🟡 WARNING — PREPARE RESTOCK THIS WEEK"
+              : "🟡 WASPADA — SEDIAKAN TEMPAHAN MINGGU INI"
+            : isEn
+              ? "🟢 HEALTHY STOCK RUNWAY"
+              : "🟢 STOK MASIH SELAMAT";
+      return `### 📦 ${isEn ? "Stock & Restock Alert" : "Analisis Stok & Amaran Restock"} — ${product}
+- **${isEn ? "Days of Stock Remaining" : "Baki Hari Stok Bertahan"}:** **${daysLeft.toFixed(1)} ${isEn ? "days" : "hari"}** (${stock} unit ÷ ${daily}/hari)
+- **${isEn ? "Supplier Lead Time" : "Tempoh Sampai Supplier"}:** ${lead} ${isEn ? "days" : "hari"}
+- **Status:** ${status}
+- **${isEn ? "Recommended Restock Quantity (30-Day Cover + 7-Day Buffer)" : "Cadangan Kuantiti Restock (Stok 30 Hari + Penampan 7 Hari)"}:** **${Math.max(50, reorderQty)} unit**
+- **${isEn ? "Estimated Restock Capital" : "Anggaran Modal Restock"}:** **RM${(Math.max(50, reorderQty) * cost).toLocaleString("en-MY", { minimumFractionDigits: 2 })}**`;
+    }
+
+    case 15:
+      return isEn
+        ? `### 💌 3-Step Repeat Buyer Sequence — ${product}
+- **Day 1 (Parcel Arrived):** "Hi! Saw your ${product} arrived safely 🎉 Hope you love it! Let us know if you need any tips using it."
+- **Day 5 (Polite 5-Star Review Ask):** "Hey! How are you enjoying your ${product} so far? If it's been helpful, a quick photo review would really help our small local shop ❤️"
+- **Day 21 (Repeat Order Offer):** "Hi! Just checking in—your supply might be running low soon! As a thank-you, here's an exclusive repeat buyer perk: **${inputs.loyaltyOffer || "RM5 off your next order"}** 🎁"`
+        : `### 💌 Rangkaian 3 Mesej Repeat Buyer — ${product}
+- **Hari 1 (Barang Selamat Sampai):** "Hai sis/bro! Sistem tunjuk ${product} dah selamat sampai hari ni 🎉 Terima kasih banyak sokong kedai kecil kami. Kalau ada apa-apa soalan cara guna, terus mesej sini ya!"
+- **Hari 5 (Minta Ulasan Sopan):** "Hai! Macam mana pengalaman guna ${product} setakat ni? Kalau puas hati, kami sangat hargai kalau sudi tinggalkan rating & gambar di Shopee/TikTok — sangat membantu bisnes tempatan kami ❤️"
+- **Hari 21 (Tawaran Pembelian Kedua):** "Hai pelanggan setia! Agaknya stok ${product} dah hampir habis kan? Khas untuk *repeat order* bulan ini, kami bagi **${inputs.loyaltyOffer || "diskaun khas pelanggan tetap"}** — tekan link ini untuk tebus sebelum tamat ya 🎁"`;
+
+    case 16:
+      return isEn
+        ? `### ⚖️ Product Claim Safety Audit (Platform & Regulatory) — ${product}
+- **Risk Level:** 🔴 **HIGH RISK**
+- **Flagged Claims:** Unverified "Halal" without cert number, medical cure claims ("cures diabetes/chronic cough"), and absolute claims ("100% never spoils").
+- **✅ Safe, Compliant Rewrite:**
+  > *"Natural Stingless Bee Honey harvested fresh from local farms. Naturally rich taste suitable as part of your daily wellness routine. Store in a cool, dry place for best freshness."*`
+        : `### ⚖️ Laporan Semakan Keselamatan Tuntutan (Platform & KPDN/KKM) — ${product}
+- **Tahap Risiko:** 🔴 **RISIKO TINGGI (Berisiko Listing Disekat & Tindakan KPDN/KKM)**
+- **Ayat Berisiko Dikesan:**
+  1. **"Halal" tanpa sijil JAKIM sah** → Dilarang di bawah Perintah Perihal Dagangan (KPDN) jika tiada sijil sah.
+  2. **"Dijamin menyembuhkan batuk kronik & kencing manis"** → Tuntutan perubatan dilarang keras oleh KKM & polisi TikTok/Shopee.
+  3. **"Tahan selamanya"** → Tuntutan mutlak (*overclaim*) mudah ditanda oleh sistem automatik.
+- **✅ Versi Tulis Semula 100% Selamat & Meyakinkan:**
+  > *"Madu kelulut segar keluaran tempatan yang diproses secara bersih (mesra muslim). Sesuai diamalkan sebagai sebahagian daripada rutin pemakanan harian anda. Simpan di tempat kering dan sejuk untuk kekalkan kesegaran rasa."*`;
+
+    case 17:
+      return isEn
+        ? `### 📩 Personalized Creator Outreach Kit — ${inputs.creatorProfile || "Creator"}
+- **DM Option 1 (Warm & Short):** "Hey! Loved your recent kitchen clip—your natural style fits our ${product} so well! Can we send you a free set + ${inputs.collabOffer || "20% commission"}?"
+- **DM Option 2 (Direct Value):** "Hi! We're looking for 5 Malaysian creators to feature ${product}. Offering ${inputs.collabOffer || "free sample + 20% comm + sales bonus"}. Interested?"
+- **Formal Collab Email:** Subject: *Collab Invitation: ${product} (Free Sample + High Commission)* — concise 4-line pitch with clear deliverables and fast reply CTA.`
+        : `### 📩 Kit Outreach Creator (DM & Emel) — ${inputs.creatorProfile || "Creator"}
+- **DM 1 (Mesra & Personal — Kadar Balas Tertinggi):**  
+  "Hai! Suka sangat tengok gaya konten santai awak baru-baru ni — nampak sangat *ngam* dengan **${product}** kami. Boleh kami poskan sampel percuma untuk awak cuba? Kami buka **${inputs.collabOffer || "komisen tinggi + bonus jualan"}**!"
+- **DM 2 (Ringkas & Terus Pada Tawaran):**  
+  "Salam & hai! Kami tengah cari 5 creator aktif untuk produk viral **${product}**. Tawaran khas: **${inputs.collabOffer || "Sampel percuma + komisen 20%"}**. Kalau berminat, balas 'ON' nanti kami terus luluskan sampel ya!"
+- **Templat Emel Kolaborasi Rasmi:**  
+  *Subjek: Jemputan Kolaborasi Eksklusif — ${product} (Sampel Percuma + Komisen Lumayan)* — nyatakan pautan produk, kadar komisen jelas, dan tempoh fleksibel 7 hari.`;
+
+    case 18:
+      return isEn
+        ? `### 📊 Competitor Price Scanner & Margin Defense — ${product}
+- **Your Position:** ${inputs.yourPriceAndCost || "RM49.90"} vs Market (${inputs.competitorPrices || "RM38.90–RM69.00"})
+- **Verdict:** Do NOT slash price to RM38.90 — you'd destroy ~40% of your net margin.
+- **🚀 3 Ways to Win Without a Price War:**
+  1. **Perceived-Value Freebie:** Hold RM49.90 and bundle a RM2 accessory (cleaning brush/pouch) marketed as *"FREE RM15 Gift"*.
+  2. **1-to-1 Local Warranty:** Beat cheap no-warranty sellers by highlighting *"30-Day Instant Replacement MY"*.
+  3. **2-Unit Bundle Anchor:** Offer 1 unit RM49.90 | **2 units RM89.00** to lift AOV and crush competitor conversion.`
+        : `### 📊 Analisis Harga Pesaing & Strategi Menang — ${product}
+- **Kedudukan Anda:** ${inputs.yourPriceAndCost || "RM49.90"} berbanding pasaran (${inputs.competitorPrices || "RM38.90 – RM69.00"})
+- **Keputusan Strategik:** **JANGAN turunkan harga ikut Pesaing A (RM38.90)** — itu akan membunuh margin bersih anda!
+- **🚀 3 Strategi Menang Tanpa Perang Harga:**
+  1. **Tambah Hadiah Nilai Tinggi (Kos Rendah):** Kekalkan harga **RM49.90**, tapi tambah aksesori kos RM2 (cth: beg simpanan / berus) dan iklankan sebagai **"PERCUMA Hadiah Bernilai RM15"**.
+  2. **Jaminan Tukar Ganti Tempatan:** Kalahkan pesaing murah tanpa waranti dengan lencana **"Jaminan 30 Hari Tukar Baru (Seller Malaysia)"**.
+  3. **Pakej Bundle 2 Unit:** 1 unit RM49.90 | **2 unit RM89.00** (jimat RM10.80) — menaikkan nilai troli dan melindungi untung bersih anda!`;
 
     case 10:
     default:
