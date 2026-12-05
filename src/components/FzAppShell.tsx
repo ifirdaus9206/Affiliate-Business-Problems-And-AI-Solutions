@@ -113,9 +113,9 @@ export default function FzAppShell() {
       )}
 
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/90 backdrop-blur-md">
-        <div className="px-4 h-14 flex items-center justify-between gap-3">
-          {/* Left: Mobile Menu + Fz Brand Logo */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/95 backdrop-blur-md">
+        <div className="px-4 h-16 sm:h-18 flex items-center justify-between gap-3">
+          {/* Left: Mobile Menu + Enlarged Fz Brand Logo */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -126,19 +126,19 @@ export default function FzAppShell() {
 
             <button
               onClick={() => setActiveTab({ type: "overview" })}
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="flex items-center gap-3 cursor-pointer group"
             >
               <img
                 src="/fz-logo.jpg"
                 alt="Fz AI Logo"
-                className="w-9 h-9 rounded-full object-cover border border-amber-400/60 shadow-lg shadow-amber-500/25"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
               />
               <div className="text-left leading-tight">
-                <div className="text-sm font-black text-white flex items-center gap-1">
-                  <span>Fz AI</span>
-                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                <div className="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
+                  <span className="fz-gold-text">Fz AI</span>
+                  <Crown className="w-4 h-4 text-amber-400" />
                 </div>
-                <div className="text-[10px] text-amber-300/80 hidden sm:block">
+                <div className="text-[11px] text-amber-300/85 hidden sm:block">
                   {txt.values}
                 </div>
               </div>
@@ -364,7 +364,9 @@ export default function FzAppShell() {
               lang={lang}
               currentPlan={currentPlan}
               creditsLeft={creditsLeft}
-              onConsumeCredit={() => setCreditsLeft((c) => Math.max(0, c - 1))}
+              onConsumeCredit={(amount) =>
+                setCreditsLeft((c) => Math.max(0, c - amount))
+              }
               onRequestUpgrade={handleRequestUpgrade}
               onSelectModule={handleSelectModule}
             />

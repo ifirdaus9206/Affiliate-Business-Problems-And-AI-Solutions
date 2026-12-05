@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Lock,
   Sparkles,
@@ -12,8 +12,19 @@ import {
   AlertTriangle,
   Cpu,
   Calculator,
+  Camera,
+  ImagePlus,
+  Trash2,
+  Target,
+  ChevronDown,
+  ChevronUp,
+  Coins,
 } from "lucide-react";
-import { AiModuleConfig, getModuleById } from "@/lib/modules";
+import {
+  AiModuleConfig,
+  TARGET_AUDIENCE_PRESETS,
+  getModuleById,
+} from "@/lib/modules";
 import {
   AiTone,
   PLANS,
@@ -28,7 +39,7 @@ interface ModuleWorkspaceProps {
   lang: UiLang;
   currentPlan: PlanId;
   creditsLeft: number;
-  onConsumeCredit: () => void;
+  onConsumeCredit: (amount: number) => void;
   onRequestUpgrade: (targetPlan: PlanId) => void;
   onSelectModule: (moduleId: number) => void;
 }
@@ -54,12 +65,57 @@ export default function ModuleWorkspace({
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Product photo state (Gallery or Camera)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoBase64, setPhotoBase64] = useState<string | null>(null);
+  const [photoMime, setPhotoMime] = useState<string>("image/jpeg");
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  // Target Audience 1-button picker state
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const [selectedAudiences, setSelectedAudiences] = useState<string[]>([]);
+
+  // Multi-token calculation (base module cost + 1 extra token for AI Vision photo)
+  const totalTokenCost = module.creditCost + (photoBase64 ? 1 : 0);
+
   useEffect(() => {
     setInputs(module.sampleInput);
     setOutput("");
     setApiMode(null);
     setErrorMsg(null);
+    setPhotoPreview(null);
+    setPhotoBase64(null);
+    setAudienceOpen(false);
+    setSelectedAudiences([]);
   }, [module.id, module.sampleInput]);
+
+  function handleImageFile(file: File | undefined) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setPhotoPreview(dataUrl);
+      const commaIdx = dataUrl.indexOf(",");
+      if (commaIdx !== -1) {
+        setPhotoBase64(dataUrl.slice(commaIdx + 1));
+        setPhotoMime(file.type || "image/jpeg");
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleToggleAudience(label: string) {
+    setSelectedAudiences((prev) => {
+      const exists = prev.includes(label);
+      const next = exists ? prev.filter((x) => x !== label) : [...prev, label];
+      setInputs((inp) => ({
+        ...inp,
+        targetAudience: next.join(", "),
+      }));
+      return next;
+    });
+  }
 
   // Live instant math preview specifically for Module #6 (Net-Profit Simulator)
   const sp = Number(inputs.sellingPrice || 0);
@@ -73,8 +129,12 @@ export default function ModuleWorkspace({
   const netMarginPct = sp > 0 ? (netProfitUnit / sp) * 100 : 0;
 
   async function handleGenerate() {
-    if (creditsLeft <= 0) {
-      setErrorMsg(txt.outOfCredits);
+    if (creditsLeft < totalTokenCost) {
+      setErrorMsg(
+        lang === "bm"
+          ? `Baki token tidak mencukupi! Modul ini perlukan ${totalTokenCost} token (baki anda: ${creditsLeft}). Sila naik taraf pelan.`
+          : `Not enough tokens! This module needs ${totalTokenCost} tokens (you have ${creditsLeft}). Please upgrade your plan.`
+      );
       return;
     }
     setLoading(true);
@@ -87,13 +147,15 @@ export default function ModuleWorkspace({
           moduleId: module.id,
           tone,
           inputs,
+          imageBase64: photoBase64 || undefined,
+          imageMimeType: photoBase64 ? photoMime : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
       setOutput(data.output);
       setApiMode(data.mode === "live" ? "live" : "demo");
-      onConsumeCredit();
+      onConsumeCredit(totalTokenCost);
     } catch {
       setErrorMsg(
         lang === "bm"
@@ -173,15 +235,21 @@ export default function ModuleWorkspace({
     ? getModuleById(module.nextSuggestedModuleId)
     : null;
   const nextModLocked = nextMod ? !isModuleUnlocked(currentPlan, nextMod.id) : false;
+  const hasExplicitAudienceField = module.fields.some((f) => f.key === "targetAudience");
 
   return (
     <div className="space-y-6">
       {/* Module Header */}
       <div className="rounded-2xl border border-white/10 bg-[#10101a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-300">
               Modul #{module.id}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-pink-500/15 border border-pink-500/30 px-2 py-0.5 text-xs font-bold text-pink-200">
+              <Coins className="w-3 h-3" />
+              {totalTokenCost} Token
+              {photoBase64 ? (lang === "bm" ? " (+1 Foto)" : " (+1 Photo)") : ""}
             </span>
             <span className="text-xs text-slate-400">{module.problemSolved[lang]}</span>
           </div>
@@ -255,6 +323,77 @@ export default function ModuleWorkspace({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Input Panel */}
         <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#10101a] p-5 space-y-4">
+          {/* Product Photo Upload Box (Gallery + Camera) */}
+          <div className="rounded-xl border border-dashed border-amber-500/35 bg-[#07070e] p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+                <ImagePlus className="w-4 h-4 text-amber-400" />
+                {lang === "bm"
+                  ? "Gambar Produk (Pilihan • +1 Token AI Vision)"
+                  : "Product Photo (Optional • +1 AI Vision Token)"}
+              </span>
+              {photoPreview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoPreview(null);
+                    setPhotoBase64(null);
+                  }}
+                  className="text-[11px] text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {lang === "bm" ? "Padam" : "Remove"}
+                </button>
+              )}
+            </div>
+
+            {photoPreview ? (
+              <div className="relative rounded-xl overflow-hidden border border-white/10 bg-black flex justify-center">
+                <img
+                  src={photoPreview}
+                  alt="Product preview"
+                  className="max-h-40 object-contain"
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-3 px-2 text-xs font-semibold text-slate-200 hover:border-amber-400/50 hover:bg-amber-500/10 transition cursor-pointer"
+                >
+                  <ImagePlus className="w-5 h-5 text-amber-400" />
+                  <span>{lang === "bm" ? "Pilih dari Galeri" : "Choose Gallery"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-3 px-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/50 hover:bg-cyan-500/10 transition cursor-pointer"
+                >
+                  <Camera className="w-5 h-5 text-cyan-400" />
+                  <span>{lang === "bm" ? "Ambil Foto" : "Take Photo"}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Hidden Native File Inputs for Gallery & Camera */}
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleImageFile(e.target.files?.[0])}
+            />
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => handleImageFile(e.target.files?.[0])}
+            />
+          </div>
+
           {/* AI Tone Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
@@ -285,49 +424,161 @@ export default function ModuleWorkspace({
           </div>
 
           {/* Dynamic Module Fields */}
-          {module.fields.map((field) => (
-            <div key={field.key}>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                {field.label[lang]}
+          {module.fields.map((field) => {
+            // Special 1-Button Target Audience Picker for targetAudience field
+            if (field.key === "targetAudience") {
+              return (
+                <div key={field.key} className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    {field.label[lang]}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAudienceOpen((v) => !v)}
+                    className="w-full flex items-center justify-between rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Target className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span className="truncate">
+                        {inputs.targetAudience
+                          ? inputs.targetAudience
+                          : lang === "bm"
+                            ? "Klik Untuk Pilih Sasaran Pembeli..."
+                            : "Click to Select Target Audience..."}
+                      </span>
+                    </span>
+                    {audienceOpen ? (
+                      <ChevronUp className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 shrink-0" />
+                    )}
+                  </button>
+
+                  {audienceOpen && (
+                    <div className="rounded-xl border border-white/10 bg-[#07070e] p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto">
+                      {TARGET_AUDIENCE_PRESETS.map((preset) => {
+                        const label = preset[lang];
+                        const active = selectedAudiences.includes(label);
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => handleToggleAudience(label)}
+                            className={`text-left rounded-lg px-2.5 py-2 text-xs font-medium border transition cursor-pointer flex items-center justify-between gap-1 ${
+                              active
+                                ? "border-emerald-400 bg-emerald-500/20 text-emerald-200 font-bold"
+                                : "border-white/5 bg-white/[0.03] text-slate-300 hover:border-amber-400/40"
+                            }`}
+                          >
+                            <span className="truncate">{label}</span>
+                            {active && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div key={field.key}>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  {field.label[lang]}
+                </label>
+                {field.type === "textarea" ? (
+                  <textarea
+                    rows={3}
+                    value={inputs[field.key] || ""}
+                    onChange={(e) =>
+                      setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
+                    placeholder={field.placeholder[lang]}
+                    className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                  />
+                ) : field.type === "select" && field.options ? (
+                  <select
+                    value={inputs[field.key] || field.options[0].value}
+                    onChange={(e) =>
+                      setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+                  >
+                    {field.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label[lang]}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={field.type === "number" ? "number" : "text"}
+                    step="any"
+                    value={inputs[field.key] || ""}
+                    onChange={(e) =>
+                      setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
+                    placeholder={field.placeholder[lang]}
+                    className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                  />
+                )}
+              </div>
+            );
+          })}
+
+          {/* Universal 1-Button Target Audience Picker for modules without a built-in targetAudience field */}
+          {!hasExplicitAudienceField && (
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-300">
+                {lang === "bm" ? "Sasaran Pembeli (Pilih Senarai)" : "Target Audience (Pick from List)"}
               </label>
-              {field.type === "textarea" ? (
-                <textarea
-                  rows={3}
-                  value={inputs[field.key] || ""}
-                  onChange={(e) =>
-                    setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  }
-                  placeholder={field.placeholder[lang]}
-                  className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-                />
-              ) : field.type === "select" && field.options ? (
-                <select
-                  value={inputs[field.key] || field.options[0].value}
-                  onChange={(e) =>
-                    setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
-                >
-                  {field.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label[lang]}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  type={field.type === "number" ? "number" : "text"}
-                  step="any"
-                  value={inputs[field.key] || ""}
-                  onChange={(e) =>
-                    setInputs((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  }
-                  placeholder={field.placeholder[lang]}
-                  className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-                />
+              <button
+                type="button"
+                onClick={() => setAudienceOpen((v) => !v)}
+                className="w-full flex items-center justify-between rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <Target className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="truncate">
+                    {inputs.targetAudience
+                      ? inputs.targetAudience
+                      : lang === "bm"
+                        ? "Klik Untuk Pilih Sasaran Pembeli..."
+                        : "Click to Select Target Audience..."}
+                  </span>
+                </span>
+                {audienceOpen ? (
+                  <ChevronUp className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 shrink-0" />
+                )}
+              </button>
+
+              {audienceOpen && (
+                <div className="rounded-xl border border-white/10 bg-[#07070e] p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto">
+                  {TARGET_AUDIENCE_PRESETS.map((preset) => {
+                    const label = preset[lang];
+                    const active = selectedAudiences.includes(label);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleToggleAudience(label)}
+                        className={`text-left rounded-lg px-2.5 py-2 text-xs font-medium border transition cursor-pointer flex items-center justify-between gap-1 ${
+                          active
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-200 font-bold"
+                            : "border-white/5 bg-white/[0.03] text-slate-300 hover:border-amber-400/40"
+                        }`}
+                      >
+                        <span className="truncate">{label}</span>
+                        {active && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          ))}
+          )}
 
           {errorMsg && (
             <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200 flex items-center gap-2">
@@ -342,7 +593,11 @@ export default function ModuleWorkspace({
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl fz-gold-gradient px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-110 disabled:opacity-60 transition cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            {loading ? txt.generatingBtn : txt.generateBtn}
+            {loading
+              ? txt.generatingBtn
+              : lang === "bm"
+                ? `Jana Dengan AI Mode (-${totalTokenCost} Token)`
+                : `Generate with AI Mode (-${totalTokenCost} Tokens)`}
           </button>
         </div>
 

@@ -37,63 +37,48 @@ export default function OverviewView({
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner featuring User's Official Fz Brand Artwork */}
-      <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-[#0c0c14] shadow-2xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
-              <Crown className="w-3.5 h-3.5" />
-              <span>{txt.values}</span>
-            </div>
+      {/* Clean Hero Card (No Center Logo — Top Navbar Logo Only) */}
+      <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-gradient-to-br from-[#13111f] via-[#0c0c14] to-[#0a0a12] shadow-2xl p-6 sm:p-8 space-y-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+          <Crown className="w-3.5 h-3.5" />
+          <span>{txt.values}</span>
+        </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              <span className="fz-gold-text">{txt.tagline}</span>
-            </h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight max-w-3xl">
+          <span className="fz-gold-text">{txt.tagline}</span>
+        </h1>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
-              {lang === "bm"
-                ? "Kesemua 10 penyelesaian masalah utama affiliate barangan (TikTok Shop, Shopee, FB/Threads) dan peniaga produk fizikal — dipacu oleh AI Mode dalam satu papan pemuka pintar."
-                : "All 10 core problem solvers for physical-product affiliates (TikTok Shop, Shopee, FB/Threads) and online sellers — powered by AI Mode in one unified dashboard."}
-            </p>
+        <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
+          {lang === "bm"
+            ? "Kesemua 10 penyelesaian masalah utama affiliate barangan (TikTok Shop, Shopee, FB/Threads) dan peniaga produk fizikal — dipacu oleh AI Mode dalam satu papan pemuka pintar."
+            : "All 10 core problem solvers for physical-product affiliates (TikTok Shop, Shopee, FB/Threads) and online sellers — powered by AI Mode in one unified dashboard."}
+        </p>
 
-            <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                onClick={() => onSelectModule(3)}
-                className="inline-flex items-center gap-2 rounded-xl fz-gold-gradient px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4" />
-                {lang === "bm" ? "Mula Guna AI Mode" : "Launch AI Mode"}
-                <ArrowRight className="w-4 h-4" />
-              </button>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <button
+            onClick={() => onSelectModule(3)}
+            className="inline-flex items-center gap-2 rounded-xl fz-gold-gradient px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            {lang === "bm" ? "Mula Guna AI Mode" : "Launch AI Mode"}
+            <ArrowRight className="w-4 h-4" />
+          </button>
 
-              <button
-                onClick={onGoPricing}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
-              >
-                <TrendingUp className="w-4 h-4" />
-                {lang === "bm" ? "Buka Semua 10 Modul" : "Unlock All 10 Modules"}
-              </button>
+          <button
+            onClick={onGoPricing}
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+          >
+            <TrendingUp className="w-4 h-4" />
+            {lang === "bm" ? "Buka Semua 10 Modul" : "Unlock All 10 Modules"}
+          </button>
 
-              <button
-                onClick={onGoFinance}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
-              >
-                <Coins className="w-4 h-4 text-emerald-400" />
-                {txt.navFinance}
-              </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-8 bg-gradient-to-br from-amber-500/10 via-[#0c0c14] to-pink-500/10">
-            <div className="relative flex flex-col items-center">
-              <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-amber-500/30 via-pink-500/20 to-cyan-400/25 blur-xl" />
-              <img
-                src="/fz-logo.jpg"
-                alt="Fz - Bersama Fz Menuju Masa Depan Lebih Baik"
-                className="relative w-44 h-44 sm:w-52 sm:h-52 rounded-full object-cover border-2 border-amber-400/70 shadow-2xl shadow-amber-500/30"
-              />
-            </div>
-          </div>
+          <button
+            onClick={onGoFinance}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
+          >
+            <Coins className="w-4 h-4 text-emerald-400" />
+            {txt.navFinance}
+          </button>
         </div>
       </div>
 

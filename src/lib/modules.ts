@@ -13,6 +13,7 @@ export interface AiModuleConfig {
   id: number;
   slug: string;
   minPlan: PlanId;
+  creditCost: number;
   category: "content" | "profit" | "operations";
   iconName: string;
   title: Record<UiLang, string>;
@@ -27,11 +28,27 @@ export interface AiModuleConfig {
   fields: ModuleField[];
 }
 
+export const TARGET_AUDIENCE_PRESETS: { id: string; bm: string; en: string }[] = [
+  { id: "housewife", bm: "Suri Rumah & Ibu Moden", en: "Homemakers & Modern Moms" },
+  { id: "office", bm: "Pekerja Pejabat / Orang Sibuk", en: "Busy Office Workers" },
+  { id: "student", bm: "Pelajar Kolej & Universiti", en: "College & University Students" },
+  { id: "renter", bm: "Penyewa Rumah / Bilik Kecil", en: "Home / Small Room Renters" },
+  { id: "car", bm: "Pemilik Kereta & Motosikal", en: "Car & Motorcycle Owners" },
+  { id: "beauty", bm: "Peminat Skincare & Kecantikan", en: "Skincare & Beauty Enthusiasts" },
+  { id: "gadget", bm: "Pencinta Gajet & Teknologi", en: "Gadget & Tech Lovers" },
+  { id: "pet", bm: "Pemilik Kucing & Haiwan Peliharaan", en: "Cat & Pet Owners" },
+  { id: "fitness", bm: "Geng Diet, Kesihatan & Fitness", en: "Diet, Health & Fitness Seekers" },
+  { id: "fashion", bm: "Peminat Fesyen & Tudung Muslimah", en: "Fashion & Modest Wear Shoppers" },
+  { id: "sme", bm: "Peniaga Online & Usahawan SME", en: "Online Sellers & SME Owners" },
+  { id: "gift", bm: "Pembeli Hadiah & Dekorasi Rumah", en: "Gift & Home Decor Shoppers" },
+];
+
 export const AI_MODULES: AiModuleConfig[] = [
   {
     id: 3,
     slug: "viral-hook-scriptwriter",
     minPlan: "trial",
+    creditCost: 2,
     category: "content",
     iconName: "Zap",
     title: {
@@ -97,6 +114,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 2,
     slug: "angle-content-calendar",
     minPlan: "starter",
+    creditCost: 3,
     category: "content",
     iconName: "CalendarDays",
     title: {
@@ -167,6 +185,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 4,
     slug: "policy-anti-ban-guard",
     minPlan: "starter",
+    creditCost: 2,
     category: "content",
     iconName: "ShieldAlert",
     title: {
@@ -225,6 +244,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 5,
     slug: "multi-platform-repurposer",
     minPlan: "starter",
+    creditCost: 3,
     category: "content",
     iconName: "Share2",
     title: {
@@ -278,6 +298,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 1,
     slug: "winning-product-radar",
     minPlan: "pro",
+    creditCost: 4,
     category: "profit",
     iconName: "Radar",
     title: {
@@ -345,6 +366,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 6,
     slug: "net-profit-pricing-simulator",
     minPlan: "pro",
+    creditCost: 4,
     category: "profit",
     iconName: "Calculator",
     title: {
@@ -426,6 +448,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 8,
     slug: "live-copilot-teleprompter",
     minPlan: "pro",
+    creditCost: 4,
     category: "operations",
     iconName: "Radio",
     title: {
@@ -479,6 +502,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 9,
     slug: "video-audit-ad-readiness",
     minPlan: "pro",
+    creditCost: 4,
     category: "profit",
     iconName: "Gauge",
     title: {
@@ -532,6 +556,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 7,
     slug: "creator-vetting-sample-tracker",
     minPlan: "brand",
+    creditCost: 5,
     category: "operations",
     iconName: "UserCheck",
     title: {
@@ -599,6 +624,7 @@ export const AI_MODULES: AiModuleConfig[] = [
     id: 10,
     slug: "smart-reply-review-to-content",
     minPlan: "brand",
+    creditCost: 3,
     category: "operations",
     iconName: "MessageSquareHeart",
     title: {

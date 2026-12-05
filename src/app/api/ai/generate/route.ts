@@ -13,6 +13,8 @@ export async function POST(req: NextRequest) {
     const moduleId = Number(body.moduleId);
     const tone: AiTone = body.tone || "bm_santai";
     const inputs: Record<string, string> = body.inputs || {};
+    const imageBase64: string | undefined = body.imageBase64;
+    const imageMimeType: string | undefined = body.imageMimeType;
 
     if (!moduleId || moduleId < 1 || moduleId > 10) {
       return NextResponse.json(
@@ -27,11 +29,28 @@ export async function POST(req: NextRequest) {
       const candidateModels = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
       const ai = new GoogleGenAI({ apiKey });
 
+      const userText = buildUserPrompt(moduleId, inputs) +
+        (imageBase64
+          ? "\n\n[NOTA GAMBAR PRODUK]: Pelanggan telah melampirkan gambar produk sebenar. Analisis warna, bentuk, pembungkusan, dan daya tarikan visual daripada gambar tersebut untuk jadikan hasil AI lebih tepat & meyakinkan!"
+          : "");
+
+      const contentsPayload = imageBase64
+        ? [
+            {
+              inlineData: {
+                data: imageBase64,
+                mimeType: imageMimeType || "image/jpeg",
+              },
+            },
+            { text: userText },
+          ]
+        : userText;
+
       for (const modelName of candidateModels) {
         try {
           const response = await ai.models.generateContent({
             model: modelName,
-            contents: buildUserPrompt(moduleId, inputs),
+            contents: contentsPayload,
             config: {
               systemInstruction: buildSystemPrompt(moduleId, tone),
               temperature: 0.75,
