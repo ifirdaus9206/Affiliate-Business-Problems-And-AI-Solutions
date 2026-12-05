@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useMemo } from "react";
 import {
@@ -25,6 +25,7 @@ interface OverviewViewProps {
   onSelectModule: (moduleId: number) => void;
   onGoPricing: () => void;
   onGoFinance: () => void;
+  showFinanceLink?: boolean;
   onSelectCheckout: (planId: PlanId, billingCycle: "monthly" | "annual") => void;
 }
 
@@ -35,6 +36,7 @@ export default function OverviewView({
   onSelectModule,
   onGoPricing,
   onGoFinance,
+  showFinanceLink = false,
   onSelectCheckout,
 }: OverviewViewProps) {
   const txt = t(lang);
@@ -120,12 +122,14 @@ export default function OverviewView({
             >
               {lang === "bm" ? "Lihat Perbandingan Pelan & Harga →" : "Compare Plans & Pricing →"}
             </button>
-            <button
-              onClick={onGoFinance}
-              className="text-slate-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer"
-            >
-              {lang === "bm" ? "Buka Simulator Modal & Untung →" : "Open Capital & Profit Simulator →"}
-            </button>
+            {showFinanceLink && (
+              <button
+                onClick={onGoFinance}
+                className="text-slate-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer"
+              >
+                {lang === "bm" ? "Buka Simulator Modal & Untung (Pemilik) →" : "Open Capital & Profit Simulator (Owner) →"}
+              </button>
+            )}
           </div>
         </div>
       </div>

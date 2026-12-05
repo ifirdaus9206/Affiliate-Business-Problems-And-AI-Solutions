@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
@@ -12,7 +12,6 @@ import {
   Globe,
   Flame,
   Search,
-  Store,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -33,6 +32,7 @@ import ModuleWorkspace from "./ModuleWorkspace";
 import PricingView from "./PricingView";
 import FinanceView from "./FinanceView";
 import CheckoutModal from "./CheckoutModal";
+import ProfileManager, { StoreProfile } from "./ProfileManager";
 
 type ActiveTab =
   | { type: "overview" }
@@ -40,10 +40,12 @@ type ActiveTab =
   | { type: "pricing" }
   | { type: "finance" };
 
-const STORE_PROFILES = [
-  "Kedai Utama (Fz Store)",
-  "Klien 2 — Skincare & Beauty",
-  "Klien 3 — Gajet & Rumah",
+const MAX_BRAND_PROFILES = 10;
+const PROFILES_KEY = "fz_ai_profiles_v1";
+const ACTIVE_PROFILE_KEY = "fz_ai_active_profile_v1";
+
+const DEFAULT_PROFILES: StoreProfile[] = [
+  { id: "default", name: "Kedai Saya", niche: "" },
 ];
 
 export default function FzAppShell() {
@@ -53,7 +55,8 @@ export default function FzAppShell() {
   const [activeTab, setActiveTab] = useState<ActiveTab>({ type: "overview" });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarQuery, setSidebarQuery] = useState("");
-  const [activeStore, setActiveStore] = useState(STORE_PROFILES[0]);
+  const [profiles, setProfiles] = useState<StoreProfile[]>(DEFAULT_PROFILES);
+  const [activeProfileId, setActiveProfileId] = useState<string>("default");
   const [trialRemainingText, setTrialRemainingText] = useState<string>("");
   // Only true when opened with ?test=all / ?demo=all / ?plan=... (Founder Test Mode)
   const [isTestMode, setIsTestMode] = useState(false);
@@ -117,6 +120,55 @@ export default function FzAppShell() {
     const timer = window.setInterval(updateTimer, 60000);
     return () => window.clearInterval(timer);
   }, [lang]);
+
+  // Load saved store/client profiles (per device until account login is added)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(PROFILES_KEY);
+      const saved = raw ? (JSON.parse(raw) as StoreProfile[]) : null;
+      if (saved && Array.isArray(saved) && saved.length > 0) {
+        setProfiles(saved);
+        const savedActive = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+        setActiveProfileId(
+          savedActive && saved.some((p) => p.id === savedActive) ? savedActive : saved[0].id
+        );
+      }
+    } catch {
+      /* ignore corrupt storage */
+    }
+  }, []);
+
+  function persistProfiles(next: StoreProfile[], activeId: string) {
+    setProfiles(next);
+    setActiveProfileId(activeId);
+    try {
+      window.localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
+      window.localStorage.setItem(ACTIVE_PROFILE_KEY, activeId);
+    } catch {
+      /* storage full / blocked */
+    }
+  }
+
+  function handleSaveProfile(profile: StoreProfile) {
+    const exists = profiles.some((p) => p.id === profile.id);
+    const next = exists
+      ? profiles.map((p) => (p.id === profile.id ? profile : p))
+      : [...profiles, profile];
+    persistProfiles(next, profile.id);
+  }
+
+  function handleDeleteProfile(id: string) {
+    if (profiles.length <= 1) return;
+    const next = profiles.filter((p) => p.id !== id);
+    persistProfiles(next, next[0].id);
+  }
+
+  function handleSelectProfile(id: string) {
+    persistProfiles(profiles, id);
+  }
+
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
 
   const txt = t(lang);
   const plan = PLANS[currentPlan];
@@ -324,41 +376,17 @@ export default function FzAppShell() {
           } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
           <div className="p-3.5 space-y-4">
-            {/* Multi-Store Profile Switcher (Brand / Agency Feature) */}
-            <div className="rounded-xl border border-white/10 bg-[#10101a] p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase">
-                <span className="flex items-center gap-1">
-                  <Store className="w-3 h-3 text-amber-400" />
-                  {lang === "bm" ? "Profil Kedai / Klien" : "Store / Client Profile"}
-                </span>
-                {!plan.canSwitchProfiles && (
-                  <span className="text-amber-300 flex items-center gap-0.5">
-                    <Lock className="w-2.5 h-2.5" /> Brand
-                  </span>
-                )}
-              </div>
-              {plan.canSwitchProfiles ? (
-                <select
-                  value={activeStore}
-                  onChange={(e) => setActiveStore(e.target.value)}
-                  className="w-full rounded-lg border border-emerald-500/30 bg-[#07070e] px-2.5 py-1.5 text-xs font-semibold text-emerald-200 focus:outline-none cursor-pointer"
-                >
-                  {STORE_PROFILES.map((s) => (
-                    <option key={s} value={s} className="bg-[#10101a] text-white">
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <button
-                  onClick={() => setActiveTab({ type: "pricing" })}
-                  className="w-full text-left rounded-lg border border-white/5 bg-[#07070e] px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-amber-400/40 transition cursor-pointer flex items-center justify-between"
-                >
-                  <span className="truncate">{STORE_PROFILES[0]}</span>
-                  <span className="text-[10px] text-amber-400 font-bold">+Multi</span>
-                </button>
-              )}
-            </div>
+            {/* Store / Client Profiles: customer-managed list (add / edit / delete) */}
+            <ProfileManager
+              lang={lang}
+              profiles={profiles}
+              activeId={activeProfileId}
+              maxProfiles={plan.canSwitchProfiles ? MAX_BRAND_PROFILES : 1}
+              onSelect={handleSelectProfile}
+              onSave={handleSaveProfile}
+              onDelete={handleDeleteProfile}
+              onAddLocked={() => setActiveTab({ type: "pricing" })}
+            />
 
             {/* Core Navigation */}
             <div className="space-y-1">
@@ -392,6 +420,7 @@ export default function FzAppShell() {
                 <span>{txt.navPricing}</span>
               </button>
 
+              {isTestMode && (
               <button
                 onClick={() => {
                   setActiveTab({ type: "finance" });
@@ -406,6 +435,7 @@ export default function FzAppShell() {
                 <Coins className="w-4 h-4 text-emerald-400" />
                 <span>{txt.navFinance}</span>
               </button>
+              )}
             </div>
 
             {/* Sidebar Quick Search */}
@@ -503,6 +533,7 @@ export default function FzAppShell() {
                 onSelectModule={handleSelectModule}
                 onGoPricing={() => setActiveTab({ type: "pricing" })}
                 onGoFinance={() => setActiveTab({ type: "finance" })}
+                showFinanceLink={isTestMode}
                 onSelectCheckout={(planId, billingCycle) =>
                   setCheckoutState({
                     planId,
@@ -522,6 +553,8 @@ export default function FzAppShell() {
                 lang={lang}
                 currentPlan={currentPlan}
                 creditsLeft={creditsLeft}
+                profile={activeProfile}
+                isOwnerMode={isTestMode}
                 onConsumeCredit={(amount) =>
                   setCreditsLeft((c) => Math.max(0, c - amount))
                 }
@@ -547,7 +580,7 @@ export default function FzAppShell() {
               />
             )}
 
-            {activeTab.type === "finance" && <FinanceView lang={lang} />}
+            {activeTab.type === "finance" && isTestMode && <FinanceView lang={lang} />}
           </div>
 
           {/* Official Trust, Refund Policy & Contact Footer */}

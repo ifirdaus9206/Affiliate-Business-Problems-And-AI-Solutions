@@ -16,10 +16,30 @@ Gaya bahasa wajib: ${toneInstruction}
 Format output dengan tajuk jelas, bullet points kemas, dan langkah tindakan yang boleh terus disalin dan digunakan oleh pengguna hari ini.`;
 }
 
-export function buildUserPrompt(moduleId: number, inputs: Record<string, string>): string {
+export interface ProfileContext {
+  name?: string;
+  niche?: string;
+}
+
+export function buildUserPrompt(
+  moduleId: number,
+  inputs: Record<string, string>,
+  profile?: ProfileContext,
+  hasImage?: boolean
+): string {
   const formatted = Object.entries(inputs)
-    .map(([k, v]) => `- ${k}: ${v || "(tidak dinyatakan)"}`)
+    .filter(([, v]) => v && String(v).trim().length > 0)
+    .map(([k, v]) => `- ${k}: ${v}`)
     .join("\n");
+
+  const profileBlock =
+    profile && (profile.name || profile.niche)
+      ? `\nKonteks Kedai/Klien Aktif: ${profile.name || "-"}${profile.niche ? ` (Niche: ${profile.niche})` : ""}. Sesuaikan nada dan contoh dengan niche ini.\n`
+      : "";
+
+  const imageRule = hasImage
+    ? `\nPERATURAN GAMBAR (WAJIB): Gambar produk yang dilampirkan ialah SUMBER KEBENARAN UTAMA. Kenal pasti jenis produk, nama jenama, saiz/isipadu pada label, warna dan pembungkusan DARIPADA GAMBAR. Jika teks yang ditaip bercanggah dengan gambar (contoh: teks sebut alatan rumah tetapi gambar ialah gel mandian), IKUT GAMBAR dan abaikan bahagian teks yang bercanggah. Jangan sesekali menulis tentang produk yang tidak kelihatan dalam gambar. Mulakan jawapan dengan satu baris "Produk dikesan: <nama, jenis, saiz>".\n`
+    : "";
 
   const taskMap: Record<number, string> = {
     1: "Berikan: (1) Skor Winning Product /100, (2) Analisis 4 kriteria (Pain Point, Visual Demo, Persaingan, Margin), (3) Risiko utama, (4) 3 Sudut Pembezaan untuk kalahkan pesaing.",
@@ -42,7 +62,7 @@ export function buildUserPrompt(moduleId: number, inputs: Record<string, string>
     18: "Lakukan analisis harga pesaing: (1) Peta perbandingan kedudukan harga anda vs pesaing, (2) Risiko jika turunkan harga semata-mata, (3) 3 Strategi Menang Tanpa Perang Harga (Value-Add Freebie, Bundle 2-Unit, Anchor Pricing) dengan anggaran kesan margin.",
   };
 
-  return `Data Produk / Situasi Pengguna:\n${formatted}\n\nTugasan Anda:\n${taskMap[moduleId] || "Berikan analisis & cadangan tindakan terbaik."}`;
+  return `Data Produk / Situasi Pengguna:\n${formatted || "(pengguna hanya melampirkan gambar produk)"}\n${profileBlock}${imageRule}\nTugasan Anda:\n${taskMap[moduleId] || "Berikan analisis & cadangan tindakan terbaik."}\n\nJika "productSize" diberikan atau kelihatan pada gambar, sebut saiz/isipadu itu dengan tepat dalam hasil (jangan reka saiz lain).`;
 }
 
 /**

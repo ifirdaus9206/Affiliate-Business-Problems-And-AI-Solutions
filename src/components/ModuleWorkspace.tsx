@@ -40,9 +40,46 @@ interface ModuleWorkspaceProps {
   lang: UiLang;
   currentPlan: PlanId;
   creditsLeft: number;
+  profile?: { name: string; niche: string };
+  isOwnerMode?: boolean;
   onConsumeCredit: (amount: number) => void;
   onRequestUpgrade: (targetPlan: PlanId) => void;
   onSelectModule: (moduleId: number) => void;
+}
+
+// Empty form (no pre-filled demo text) — selects get their first option as default
+function buildInitialInputs(m: AiModuleConfig): Record<string, string> {
+  const init: Record<string, string> = {};
+  m.fields.forEach((f) => {
+    if (f.type === "select" && f.options && f.options.length > 0) {
+      init[f.key] = f.options[0].value;
+    }
+  });
+  return init;
+}
+
+// Shrink phone photos (often 3–8 MB) so the request stays under Vercel's body limit
+function resizeImageToJpeg(file: File, maxSide = 1280, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("decode failed"));
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("no canvas"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export default function ModuleWorkspace({
@@ -50,6 +87,8 @@ export default function ModuleWorkspace({
   lang,
   currentPlan,
   creditsLeft,
+  profile,
+  isOwnerMode = false,
   onConsumeCredit,
   onRequestUpgrade,
   onSelectModule,
@@ -58,7 +97,7 @@ export default function ModuleWorkspace({
   const unlocked = isModuleUnlocked(currentPlan, module.id);
   const reqPlan = PLANS[module.minPlan];
 
-  const [inputs, setInputs] = useState<Record<string, string>>(module.sampleInput);
+  const [inputs, setInputs] = useState<Record<string, string>>(() => buildInitialInputs(module));
   const [tone, setTone] = useState<AiTone>(lang === "bm" ? "bm_santai" : "en_global");
   const [loading, setLoading] = useState(false);
   const [output, setOutput] = useState<string>("");
@@ -81,7 +120,7 @@ export default function ModuleWorkspace({
   const totalTokenCost = module.creditCost + (photoBase64 ? 1 : 0);
 
   useEffect(() => {
-    setInputs(module.sampleInput);
+    setInputs(buildInitialInputs(module));
     setOutput("");
     setApiMode(null);
     setErrorMsg(null);
@@ -89,21 +128,26 @@ export default function ModuleWorkspace({
     setPhotoBase64(null);
     setAudienceOpen(false);
     setSelectedAudiences([]);
-  }, [module.id, module.sampleInput]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [module.id]);
 
-  function handleImageFile(file: File | undefined) {
+  async function handleImageFile(file: File | undefined) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
+    try {
+      const dataUrl = await resizeImageToJpeg(file);
       setPhotoPreview(dataUrl);
       const commaIdx = dataUrl.indexOf(",");
       if (commaIdx !== -1) {
         setPhotoBase64(dataUrl.slice(commaIdx + 1));
-        setPhotoMime(file.type || "image/jpeg");
+        setPhotoMime("image/jpeg");
       }
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setErrorMsg(
+        lang === "bm"
+          ? "Gambar tidak dapat dibaca. Cuba gambar JPG/PNG lain."
+          : "Could not read the image. Try another JPG/PNG."
+      );
+    }
   }
 
   function handleToggleAudience(label: string) {
@@ -138,6 +182,20 @@ export default function ModuleWorkspace({
       );
       return;
     }
+    // Need at least some real input (typed text) or a product photo
+    const hasTypedText = Object.entries(inputs).some(
+      ([k, v]) =>
+        String(v || "").trim().length > 0 &&
+        !module.fields.some((f) => f.key === k && f.type === "select")
+    );
+    if (!hasTypedText && !photoBase64) {
+      setErrorMsg(
+        lang === "bm"
+          ? "Sila isi maklumat produk atau lampirkan gambar produk dahulu."
+          : "Please enter product details or attach a product photo first."
+      );
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -148,6 +206,9 @@ export default function ModuleWorkspace({
           moduleId: module.id,
           tone,
           inputs,
+          profile: profile
+            ? { name: profile.name, niche: profile.niche }
+            : undefined,
           imageBase64: photoBase64 || undefined,
           imageMimeType: photoBase64 ? photoMime : undefined,
         }),
@@ -157,11 +218,13 @@ export default function ModuleWorkspace({
       setOutput(data.output);
       setApiMode(data.mode === "live" ? "live" : "demo");
       onConsumeCredit(totalTokenCost);
-    } catch {
+    } catch (e) {
       setErrorMsg(
-        lang === "bm"
-          ? "Ralat semasa menjana AI Mode. Sila cuba lagi."
-          : "Error generating AI response. Please try again."
+        e instanceof Error && e.message && e.message !== "Failed"
+          ? e.message
+          : lang === "bm"
+            ? "Ralat semasa menjana AI Mode. Sila cuba lagi."
+            : "Error generating AI response. Please try again."
       );
     } finally {
       setLoading(false);
@@ -316,7 +379,7 @@ export default function ModuleWorkspace({
         </div>
 
         <button
-          onClick={() => setInputs(module.sampleInput)}
+          onClick={() => setInputs({ ...buildInitialInputs(module), ...module.sampleInput })}
           className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
         >
           <Wand2 className="w-3.5 h-3.5" />
@@ -412,6 +475,13 @@ export default function ModuleWorkspace({
                 />
               </div>
             ) : (
+              <p className="text-[11px] text-slate-400 leading-snug">
+                {lang === "bm"
+                  ? "Gambar jadi rujukan utama: AI baca jenis, nama & saiz produk daripada label."
+                  : "The photo is the main reference: AI reads the product type, name & size from the label."}
+              </p>
+            )}
+            {!photoPreview && (
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
@@ -582,6 +652,30 @@ export default function ModuleWorkspace({
             );
           })}
 
+          {/* Optional product size / volume / variant — passed to AI so it never invents a size */}
+          {module.fields.some((f) => f.key === "productName") && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                {lang === "bm"
+                  ? "Saiz / Isipadu / Variasi (Pilihan)"
+                  : "Size / Volume / Variant (Optional)"}
+              </label>
+              <input
+                type="text"
+                value={inputs.productSize || ""}
+                onChange={(e) =>
+                  setInputs((prev) => ({ ...prev, productSize: e.target.value }))
+                }
+                placeholder={
+                  lang === "bm"
+                    ? "Cth: 250ml, 1kg, Saiz L, Set 3 biji"
+                    : "e.g., 250ml, 1kg, Size L, Set of 3"
+                }
+                className="w-full rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+          )}
+
           {/* Universal 1-Button Target Audience Picker for modules without a built-in targetAudience field */}
           {!hasExplicitAudienceField && (
             <div className="space-y-2">
@@ -674,7 +768,7 @@ export default function ModuleWorkspace({
             <div className="flex items-center gap-2">
               <Cpu className="w-4 h-4 text-amber-400" />
               <span className="text-sm font-bold text-white">{txt.resultTitle}</span>
-              {apiMode && (
+              {apiMode && isOwnerMode && (
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                     apiMode === "live"

@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
     const moduleId = Number(body.moduleId);
     const tone: AiTone = body.tone || "bm_santai";
     const inputs: Record<string, string> = body.inputs || {};
+    const profile = body.profile as { name?: string; niche?: string } | undefined;
     const imageBase64: string | undefined = body.imageBase64;
     const imageMimeType: string | undefined = body.imageMimeType;
 
@@ -29,10 +30,7 @@ export async function POST(req: NextRequest) {
       const candidateModels = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
       const ai = new GoogleGenAI({ apiKey });
 
-      const userText = buildUserPrompt(moduleId, inputs) +
-        (imageBase64
-          ? "\n\n[NOTA GAMBAR PRODUK]: Pelanggan telah melampirkan gambar produk sebenar. Analisis warna, bentuk, pembungkusan, dan daya tarikan visual daripada gambar tersebut untuk jadikan hasil AI lebih tepat & meyakinkan!"
-          : "");
+      const userText = buildUserPrompt(moduleId, inputs, profile, !!imageBase64);
 
       const contentsPayload = imageBase64
         ? [
@@ -69,6 +67,15 @@ export async function POST(req: NextRequest) {
           console.error(`Gemini model ${modelName} error:`, aiErr);
         }
       }
+    }
+
+    // A photo-based request must never fall back to a generic template
+    // (it would describe the wrong product). Ask the user to retry instead.
+    if (imageBase64) {
+      return NextResponse.json(
+        { error: "Analisis gambar gagal. Sila cuba lagi sebentar lagi." },
+        { status: 503 }
+      );
     }
 
     // Smart Demo Fallback when GEMINI_API_KEY is not configured yet
