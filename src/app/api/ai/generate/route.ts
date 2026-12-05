@@ -24,7 +24,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = (
+      process.env.GEMINI_API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
+      ""
+    ).trim();
+
+    let lastError = apiKey ? "" : "NO_API_KEY_IN_ENV";
 
     if (apiKey) {
       const candidateModels = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
@@ -64,6 +71,8 @@ export async function POST(req: NextRequest) {
             });
           }
         } catch (aiErr) {
+          const msg = aiErr instanceof Error ? aiErr.message : String(aiErr);
+          lastError = `${modelName}: ${msg.slice(0, 180)}`;
           console.error(`Gemini model ${modelName} error:`, aiErr);
         }
       }
@@ -73,7 +82,10 @@ export async function POST(req: NextRequest) {
     // (it would describe the wrong product). Ask the user to retry instead.
     if (imageBase64) {
       return NextResponse.json(
-        { error: "Analisis gambar gagal. Sila cuba lagi sebentar lagi." },
+        {
+          error: "Analisis gambar gagal. Sila cuba lagi sebentar lagi.",
+          reason: lastError,
+        },
         { status: 503 }
       );
     }
@@ -84,6 +96,7 @@ export async function POST(req: NextRequest) {
       output: demoOutput,
       mode: "demo",
       model: "fz-smart-demo",
+      reason: lastError,
     });
   } catch (err) {
     console.error("AI generate route error:", err);
