@@ -248,7 +248,7 @@ export default function PricingView({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {AI_MODULES.map((m) => (
+              {[...AI_MODULES].sort((a, b) => a.id - b.id).map((m) => (
                 <tr key={m.id} className="hover:bg-white/[0.02]">
                   <td className="p-3.5 font-medium text-slate-200">
                     <span className="text-amber-400 font-bold mr-1.5">#{m.id}</span>

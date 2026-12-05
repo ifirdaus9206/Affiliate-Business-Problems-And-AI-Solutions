@@ -149,10 +149,14 @@ export default function FzAppShell() {
     );
   }, [sidebarQuery]);
 
-  const sidebarGroups = MODULE_CATEGORIES.filter((c) => c.id !== "all").map((cat) => ({
-    label: cat.label[lang],
-    list: filteredSidebarModules.filter((m) => m.category === cat.id),
-  })).filter((g) => g.list.length > 0);
+  const sidebarGroups = MODULE_CATEGORIES.filter((c) => c.id !== "all")
+    .map((cat) => ({
+      label: cat.label[lang],
+      list: filteredSidebarModules
+        .filter((m) => m.category === cat.id)
+        .sort((a, b) => a.id - b.id),
+    }))
+    .filter((g) => g.list.length > 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#06060b] text-slate-100">
@@ -175,64 +179,66 @@ export default function FzAppShell() {
         </div>
       )}
 
-      {/* Top Navigation Bar */}
+      {/* Top Navigation Bar — Clean & Uncrowded on Mobile */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/95 backdrop-blur-md">
-        <div className="px-4 h-16 sm:h-18 flex items-center justify-between gap-3">
+        <div className="px-4 h-16 flex items-center justify-between gap-2">
           {/* Left: Mobile Menu + Enlarged Fz Brand Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="lg:hidden rounded-lg p-1.5 text-slate-300 hover:bg-white/10"
+              className="lg:hidden rounded-lg p-1.5 text-slate-300 hover:bg-white/10 shrink-0"
+              aria-label="Toggle Menu"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             <button
               onClick={() => setActiveTab({ type: "overview" })}
-              className="flex items-center gap-3 cursor-pointer group"
+              className="flex items-center gap-2.5 cursor-pointer group shrink-0"
             >
               <img
                 src="/fz-logo.jpg"
                 alt="Fz AI Logo"
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
+                className="w-11 h-11 sm:w-13 sm:h-13 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
               />
               <div className="text-left leading-tight">
-                <div className="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
+                <div className="text-base sm:text-lg font-black text-white flex items-center gap-1">
                   <span className="fz-gold-text">Fz AI</span>
                   <Crown className="w-4 h-4 text-amber-400" />
                 </div>
-                <div className="text-[11px] text-amber-300/85 hidden sm:block">
+                <div className="text-[10px] sm:text-[11px] text-amber-300/85 hidden sm:block">
                   {txt.values}
                 </div>
               </div>
             </button>
           </div>
 
-          {/* Right: Demo Plan Switcher (Always visible) + Bilingual Toggle */}
-          <div className="flex items-center gap-1.5 sm:gap-3">
-            {currentPlan !== "brand" && (
-              <button
-                onClick={() => handleSwitchPlanDemo("brand")}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
-                title={`Buka semua ${totalModules}/${totalModules} modul untuk ujian`}
-              >
-                <span>🔓 {totalModules}/{totalModules}</span>
-              </button>
-            )}
+          {/* Right: Desktop Plan Switcher + Bilingual Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden md:flex items-center gap-2">
+              {currentPlan !== "brand" && (
+                <button
+                  onClick={() => handleSwitchPlanDemo("brand")}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                >
+                  <span>🔓 {totalModules}/{totalModules}</span>
+                </button>
+              )}
 
-            <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#10101a] px-2 py-1">
-              <span className="text-[11px] text-slate-400 hidden lg:inline">{txt.demoPlanLabel}</span>
-              <select
-                value={currentPlan}
-                onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
-                className="bg-transparent text-[11px] sm:text-xs font-bold text-amber-300 focus:outline-none cursor-pointer"
-              >
-                {PLAN_ORDER.map((pid) => (
-                  <option key={pid} value={pid} className="bg-[#10101a] text-white">
-                    {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#10101a] px-2.5 py-1.5">
+                <span className="text-[11px] text-slate-400 hidden lg:inline">{txt.demoPlanLabel}</span>
+                <select
+                  value={currentPlan}
+                  onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
+                  className="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer"
+                >
+                  {PLAN_ORDER.map((pid) => (
+                    <option key={pid} value={pid} className="bg-[#10101a] text-white">
+                      {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="inline-flex items-center rounded-xl border border-white/10 bg-[#10101a] p-0.5">
@@ -269,6 +275,34 @@ export default function FzAppShell() {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Dedicated Clean Mobile Plan Switcher Row (Zero Clipping on Phone Screens) */}
+        <div className="md:hidden border-t border-white/5 bg-[#0c0c15] px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <span className="text-[11px] text-slate-400 shrink-0">
+              {lang === "bm" ? "Pelan:" : "Plan:"}
+            </span>
+            <select
+              value={currentPlan}
+              onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
+              className="flex-1 min-w-0 rounded-lg border border-white/10 bg-[#141422] px-2.5 py-1 text-xs font-bold text-amber-300 focus:outline-none"
+            >
+              {PLAN_ORDER.map((pid) => (
+                <option key={pid} value={pid} className="bg-[#10101a] text-white">
+                  {PLANS[pid].name[lang]} ({PLANS[pid].unlockedModules.length}/{totalModules})
+                </option>
+              ))}
+            </select>
+          </div>
+          {currentPlan !== "brand" && (
+            <button
+              onClick={() => handleSwitchPlanDemo("brand")}
+              className="shrink-0 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300"
+            >
+              🔓 {totalModules}/{totalModules}
+            </button>
+          )}
         </div>
       </header>
 
@@ -449,44 +483,87 @@ export default function FzAppShell() {
           </div>
         </aside>
 
-        {/* Main Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
-          {activeTab.type === "overview" && (
-            <OverviewView
-              lang={lang}
-              currentPlan={currentPlan}
-              creditsLeft={creditsLeft}
-              onSelectModule={handleSelectModule}
-              onGoPricing={() => setActiveTab({ type: "pricing" })}
-              onGoFinance={() => setActiveTab({ type: "finance" })}
-            />
-          )}
+        {/* Main Content Viewport — Generous bottom padding so floating browser icons never block cards */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
+          <div>
+            {activeTab.type === "overview" && (
+              <OverviewView
+                lang={lang}
+                currentPlan={currentPlan}
+                creditsLeft={creditsLeft}
+                onSelectModule={handleSelectModule}
+                onGoPricing={() => setActiveTab({ type: "pricing" })}
+                onGoFinance={() => setActiveTab({ type: "finance" })}
+                onSelectCheckout={(planId, billingCycle) =>
+                  setCheckoutState({ planId, billingCycle })
+                }
+              />
+            )}
 
-          {activeTab.type === "module" && (
-            <ModuleWorkspace
-              module={getModuleById(activeTab.moduleId)}
-              lang={lang}
-              currentPlan={currentPlan}
-              creditsLeft={creditsLeft}
-              onConsumeCredit={(amount) =>
-                setCreditsLeft((c) => Math.max(0, c - amount))
-              }
-              onRequestUpgrade={handleRequestUpgrade}
-              onSelectModule={handleSelectModule}
-            />
-          )}
+            {activeTab.type === "module" && (
+              <ModuleWorkspace
+                module={getModuleById(activeTab.moduleId)}
+                lang={lang}
+                currentPlan={currentPlan}
+                creditsLeft={creditsLeft}
+                onConsumeCredit={(amount) =>
+                  setCreditsLeft((c) => Math.max(0, c - amount))
+                }
+                onRequestUpgrade={handleRequestUpgrade}
+                onSelectModule={handleSelectModule}
+              />
+            )}
 
-          {activeTab.type === "pricing" && (
-            <PricingView
-              lang={lang}
-              currentPlan={currentPlan}
-              onSelectCheckout={(planId, billingCycle) =>
-                setCheckoutState({ planId, billingCycle })
-              }
-            />
-          )}
+            {activeTab.type === "pricing" && (
+              <PricingView
+                lang={lang}
+                currentPlan={currentPlan}
+                onSelectCheckout={(planId, billingCycle) =>
+                  setCheckoutState({ planId, billingCycle })
+                }
+              />
+            )}
 
-          {activeTab.type === "finance" && <FinanceView lang={lang} />}
+            {activeTab.type === "finance" && <FinanceView lang={lang} />}
+          </div>
+
+          {/* Official Trust, Refund Policy & Contact Footer */}
+          <footer className="border-t border-white/10 pt-6 text-xs text-slate-400 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-1.5">
+              <p className="font-bold text-amber-300">Fz AI — {txt.tagline}</p>
+              <p className="leading-relaxed">
+                {lang === "bm"
+                  ? "Dibina khusus untuk membantu affiliate TikTok Shop, Shopee & peniaga SME Malaysia bekerja lebih pantas, patuh peraturan dan menjaga margin untung."
+                  : "Purpose-built for Malaysian TikTok Shop, Shopee affiliates & SME sellers to work faster, stay compliant, and protect net margins."}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="font-bold text-white">
+                {lang === "bm" ? "Dasar Pembatalan & Bayaran Balik" : "Cancellation & Refund Policy"}
+              </p>
+              <p className="leading-relaxed">
+                {lang === "bm"
+                  ? "Tiada kontrak panjang — batalkan langganan bila-bila masa sebelum kitaran bil seterusnya. Jaminan pulangan wang 7 hari sekiranya berlaku isu teknikal yang tidak dapat diselesaikan."
+                  : "No long-term lock-in — cancel anytime before the next billing cycle. 7-day refund guarantee for unresolved technical issues."}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="font-bold text-white">
+                {lang === "bm" ? "Hubungi Sokongan Fz AI" : "Contact Fz AI Support"}
+              </p>
+              <p>Emel: <span className="text-slate-200">support@fzai.my</span></p>
+              <p>
+                {lang === "bm"
+                  ? "Waktu Sokongan: Isnin – Jumaat, 9:00 pagi – 6:00 petang (MYT)"
+                  : "Support Hours: Mon – Fri, 9:00 AM – 6:00 PM (MYT)"}
+              </p>
+              <p className="text-[11px] text-slate-500 pt-1">
+                © {new Date().getFullYear()} Fz AI Malaysia. All rights reserved.
+              </p>
+            </div>
+          </footer>
         </main>
       </div>
 
