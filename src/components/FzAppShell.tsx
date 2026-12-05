@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Crown,
   LayoutDashboard,
@@ -40,6 +40,28 @@ export default function FzAppShell() {
   const [creditsLeft, setCreditsLeft] = useState<number>(PLANS.trial.credits);
   const [activeTab, setActiveTab] = useState<ActiveTab>({ type: "overview" });
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Support direct test links: ?plan=brand | ?demo=all | ?test=all (unlocks 10/10)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const planParam = params.get("plan")?.toLowerCase();
+    const demoParam = params.get("demo")?.toLowerCase();
+    const testParam = params.get("test")?.toLowerCase();
+
+    if (demoParam === "all" || testParam === "all" || testParam === "10") {
+      setCurrentPlan("brand");
+      setCreditsLeft(PLANS.brand.credits);
+    } else if (
+      planParam === "trial" ||
+      planParam === "starter" ||
+      planParam === "pro" ||
+      planParam === "brand"
+    ) {
+      setCurrentPlan(planParam);
+      setCreditsLeft(PLANS[planParam].credits);
+    }
+  }, []);
 
   const [checkoutState, setCheckoutState] = useState<{
     planId: PlanId;
@@ -123,15 +145,26 @@ export default function FzAppShell() {
             </button>
           </div>
 
-          {/* Right: Demo Plan Switcher + Bilingual Toggle + Upgrade CTA */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right: Demo Plan Switcher (Always visible on mobile & desktop) + Bilingual Toggle */}
+          <div className="flex items-center gap-1.5 sm:gap-3">
+            {/* Quick 1-Tap Unlock 10/10 Test Button when not on Brand */}
+            {currentPlan !== "brand" && (
+              <button
+                onClick={() => handleSwitchPlanDemo("brand")}
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                title="Buka semua 10/10 modul untuk ujian"
+              >
+                <span>🔓 10/10</span>
+              </button>
+            )}
+
             {/* Founder Plan Preview Switcher */}
-            <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#10101a] px-2.5 py-1">
-              <span className="text-[11px] text-slate-400">{txt.demoPlanLabel}</span>
+            <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#10101a] px-2 py-1">
+              <span className="text-[11px] text-slate-400 hidden lg:inline">{txt.demoPlanLabel}</span>
               <select
                 value={currentPlan}
                 onChange={(e) => handleSwitchPlanDemo(e.target.value as PlanId)}
-                className="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer"
+                className="bg-transparent text-[11px] sm:text-xs font-bold text-amber-300 focus:outline-none cursor-pointer"
               >
                 {PLAN_ORDER.map((pid) => (
                   <option key={pid} value={pid} className="bg-[#10101a] text-white">

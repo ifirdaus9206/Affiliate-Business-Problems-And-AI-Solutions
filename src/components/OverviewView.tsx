@@ -40,7 +40,7 @@ export default function OverviewView({
       {/* Hero Banner featuring User's Official Fz Brand Artwork */}
       <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-[#0c0c14] shadow-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-6 p-6 sm:p-8 space-y-4">
+          <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
               <Crown className="w-3.5 h-3.5" />
               <span>{txt.values}</span>
@@ -84,13 +84,15 @@ export default function OverviewView({
             </div>
           </div>
 
-          <div className="lg:col-span-6 relative h-52 sm:h-64 lg:h-full min-h-[220px] bg-black">
-            <img
-              src="/fz-banner.jpg"
-              alt="Fz - Bersama Fz Menuju Masa Depan Lebih Baik"
-              className="w-full h-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0c0c14] via-transparent to-transparent hidden lg:block" />
+          <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-8 bg-gradient-to-br from-amber-500/10 via-[#0c0c14] to-pink-500/10">
+            <div className="relative flex flex-col items-center">
+              <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-amber-500/30 via-pink-500/20 to-cyan-400/25 blur-xl" />
+              <img
+                src="/fz-logo.jpg"
+                alt="Fz - Bersama Fz Menuju Masa Depan Lebih Baik"
+                className="relative w-44 h-44 sm:w-52 sm:h-52 rounded-full object-cover border-2 border-amber-400/70 shadow-2xl shadow-amber-500/30"
+              />
+            </div>
           </div>
         </div>
       </div>
