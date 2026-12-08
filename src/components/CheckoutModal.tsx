@@ -2,16 +2,21 @@
 
 import React, { useState } from "react";
 import { X, ShieldCheck, CheckCircle2, Building2, Loader2 } from "lucide-react";
-import { PLANS, PlanId, UiLang } from "@/lib/plans";
+import { PLANS, PlanId, TopUpPack, UiLang } from "@/lib/plans";
 import { t } from "@/lib/i18n";
 
 interface CheckoutModalProps {
-  planId: PlanId;
-  billingCycle: "monthly" | "annual";
+  kind?: "plan" | "topup";
+  planId?: PlanId;
+  billingCycle?: "monthly" | "annual";
   introPriceRM?: number;
+  topUpPack?: TopUpPack;
+  userId?: string;
+  defaultEmail?: string;
   lang: UiLang;
   onClose: () => void;
-  onSuccess: (planId: PlanId) => void;
+  onSuccessPlan?: (planId: PlanId) => void;
+  onSuccessTopUp?: (tokensAdded: number) => void;
 }
 
 const MY_BANKS = [
@@ -25,22 +30,30 @@ const MY_BANKS = [
 ];
 
 export default function CheckoutModal({
-  planId,
-  billingCycle,
+  kind = "plan",
+  planId = "pro",
+  billingCycle = "monthly",
   introPriceRM,
+  topUpPack,
+  userId,
+  defaultEmail,
   lang,
   onClose,
-  onSuccess,
+  onSuccessPlan,
+  onSuccessTopUp,
 }: CheckoutModalProps) {
   const txt = t(lang);
   const plan = PLANS[planId];
-  const amountRM =
-    billingCycle === "annual"
+  const isTopUp = kind === "topup" && Boolean(topUpPack);
+
+  const amountRM = isTopUp
+    ? topUpPack!.priceRM
+    : billingCycle === "annual"
       ? plan.priceAnnualMonthly * 12
       : introPriceRM ?? plan.priceMonthly;
 
   const [selectedBank, setSelectedBank] = useState(MY_BANKS[0]);
-  const [email, setEmail] = useState("usahawan@fzai.my");
+  const [email, setEmail] = useState(defaultEmail || "usahawan@fzai.my");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -51,11 +64,23 @@ export default function CheckoutModal({
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planId,
-          billingCycle,
-          customerEmail: email,
-        }),
+        body: JSON.stringify(
+          isTopUp
+            ? {
+                kind: "topup",
+                topUpId: topUpPack!.id,
+                userId: userId || "guest",
+                customerEmail: email,
+              }
+            : {
+                kind: "plan",
+                planId,
+                billingCycle,
+                introPriceRM,
+                userId: userId || "guest",
+                customerEmail: email,
+              }
+        ),
       });
       const data = await res.json();
       if (data.paymentUrl) {
@@ -64,9 +89,13 @@ export default function CheckoutModal({
       }
       setDone(true);
       setTimeout(() => {
-        onSuccess(planId);
+        if (isTopUp && onSuccessTopUp && topUpPack) {
+          onSuccessTopUp(topUpPack.tokens);
+        } else if (onSuccessPlan) {
+          onSuccessPlan(planId);
+        }
         onClose();
-      }, 1200);
+      }, 1100);
     } catch {
       setLoading(false);
     }
@@ -85,9 +114,17 @@ export default function CheckoutModal({
         {done ? (
           <div className="py-8 text-center space-y-3">
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
-            <h3 className="text-lg font-extrabold text-white">{txt.checkoutSuccess}</h3>
+            <h3 className="text-lg font-extrabold text-white">
+              {isTopUp
+                ? lang === "bm"
+                  ? "Tambah Nilai Berjaya!"
+                  : "Top-Up Successful!"
+                : txt.checkoutSuccess}
+            </h3>
             <p className="text-xs text-slate-400">
-              {plan.name[lang]} • {plan.credits} {lang === "bm" ? "kredit diaktifkan" : "credits activated"}
+              {isTopUp
+                ? `+${topUpPack!.tokens} Token ${lang === "bm" ? "telah ditambah ke baki anda" : "added to your balance"}`
+                : `${plan.name[lang]} • ${plan.credits} ${lang === "bm" ? "token diaktifkan" : "tokens activated"}`}
             </p>
           </div>
         ) : (
@@ -95,7 +132,7 @@ export default function CheckoutModal({
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                ToyyibPay / Billplz FPX Malaysia
+                ToyyibPay FPX & DuitNow Malaysia
               </div>
               <h3 className="text-lg font-extrabold text-white">{txt.checkoutTitle}</h3>
               <p className="text-xs text-slate-400 mt-0.5">{txt.checkoutSub}</p>
@@ -103,11 +140,15 @@ export default function CheckoutModal({
 
             <div className="rounded-xl border border-white/10 bg-[#07070e] p-3.5 flex items-center justify-between">
               <div>
-                <p className="text-xs text-slate-400">
-                  Fz AI — {plan.name[lang]} ({billingCycle === "annual" ? "Tahunan" : "Bulanan"})
+                <p className="text-xs text-slate-300 font-semibold">
+                  {isTopUp
+                    ? `Fz AI — ${topUpPack!.label[lang]}`
+                    : `Fz AI — ${plan.name[lang]} (${billingCycle === "annual" ? "Tahunan" : "Bulanan"})`}
                 </p>
                 <p className="text-[11px] text-emerald-400">
-                  {plan.unlockedModules.length}/18 Modul • {plan.credits} Token AI
+                  {isTopUp
+                    ? topUpPack!.desc[lang]
+                    : `${plan.unlockedModules.length}/18 Modul • ${plan.credits} Token AI`}
                 </p>
               </div>
               <div className="text-xl font-black text-amber-300">RM{amountRM}</div>

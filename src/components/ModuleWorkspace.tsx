@@ -45,6 +45,14 @@ interface ModuleWorkspaceProps {
   profile?: { name: string; niche: string };
   isOwnerMode?: boolean;
   onConsumeCredit: (amount: number) => void;
+  onSaveHistory?: (entry: {
+    moduleId: number;
+    moduleTitle: string;
+    productName: string;
+    tone: string;
+    outputText: string;
+    creditsUsed: number;
+  }) => void;
   onRequestUpgrade: (targetPlan: PlanId) => void;
   onSelectModule: (moduleId: number) => void;
 }
@@ -92,6 +100,7 @@ export default function ModuleWorkspace({
   profile,
   isOwnerMode = false,
   onConsumeCredit,
+  onSaveHistory,
   onRequestUpgrade,
   onSelectModule,
 }: ModuleWorkspaceProps) {
@@ -222,6 +231,21 @@ export default function ModuleWorkspace({
       setOutput(data.output);
       setApiMode(data.mode === "live" ? "live" : "demo");
       onConsumeCredit(totalTokenCost);
+      if (onSaveHistory) {
+        onSaveHistory({
+          moduleId: module.id,
+          moduleTitle: module.title[lang],
+          productName:
+            inputs.productName ||
+            inputs.businessName ||
+            inputs.creatorHandle ||
+            inputs.creatorProfile ||
+            module.shortTitle[lang],
+          tone,
+          outputText: data.output,
+          creditsUsed: totalTokenCost,
+        });
+      }
     } catch (e) {
       setErrorMsg(
         e instanceof Error && e.message && e.message !== "Failed"

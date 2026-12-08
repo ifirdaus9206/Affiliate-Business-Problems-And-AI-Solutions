@@ -13,6 +13,10 @@ import {
   Flame,
   Search,
   ShieldCheck,
+  History,
+  LogIn,
+  LogOut,
+  Zap,
 } from "lucide-react";
 import {
   AI_MODULES,
@@ -23,26 +27,33 @@ import {
   PLANS,
   PLAN_ORDER,
   PlanId,
+  TopUpPack,
   UiLang,
   isModuleUnlocked,
 } from "@/lib/plans";
 import { t } from "@/lib/i18n";
+import { getSupabaseBrowser, isSupabaseConfigured } from "@/lib/supabase";
 import OverviewView from "./OverviewView";
 import ModuleWorkspace from "./ModuleWorkspace";
 import PricingView from "./PricingView";
 import FinanceView from "./FinanceView";
 import CheckoutModal from "./CheckoutModal";
 import ProfileManager, { StoreProfile } from "./ProfileManager";
+import AuthModal, { AuthUser } from "./AuthModal";
+import HistoryView, { HistoryItem } from "./HistoryView";
 
 type ActiveTab =
   | { type: "overview" }
   | { type: "module"; moduleId: number }
+  | { type: "history" }
   | { type: "pricing" }
   | { type: "finance" };
 
 const MAX_BRAND_PROFILES = 10;
 const PROFILES_KEY = "fz_ai_profiles_v1";
 const ACTIVE_PROFILE_KEY = "fz_ai_active_profile_v1";
+const HISTORY_KEY = "fz_ai_history_v1";
+const LOCAL_USER_KEY = "fz_ai_local_user_v1";
 
 const DEFAULT_PROFILES: StoreProfile[] = [
   { id: "default", name: "Kedai Saya", niche: "" },
@@ -58,13 +69,19 @@ export default function FzAppShell() {
   const [profiles, setProfiles] = useState<StoreProfile[]>(DEFAULT_PROFILES);
   const [activeProfileId, setActiveProfileId] = useState<string>("default");
   const [trialRemainingText, setTrialRemainingText] = useState<string>("");
-  // Only true when opened with ?test=all / ?demo=all / ?plan=... (Founder Test Mode)
   const [isTestMode, setIsTestMode] = useState(false);
 
+  // Auth & Saved History state
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+
   const [checkoutState, setCheckoutState] = useState<{
-    planId: PlanId;
-    billingCycle: "monthly" | "annual";
+    kind: "plan" | "topup";
+    planId?: PlanId;
+    billingCycle?: "monthly" | "annual";
     introPriceRM?: number;
+    topUpPack?: TopUpPack;
   } | null>(null);
 
   // Support Founder Test links: ?test=all | ?demo=all | ?plan=trial|starter|pro|brand
@@ -90,6 +107,105 @@ export default function FzAppShell() {
       setCreditsLeft(PLANS[planParam].credits);
     }
   }, []);
+
+  // Load saved local profiles, history, and restore Auth session (Supabase or Local)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const rawProf = window.localStorage.getItem(PROFILES_KEY);
+      const savedProf = rawProf ? (JSON.parse(rawProf) as StoreProfile[]) : null;
+      if (savedProf && Array.isArray(savedProf) && savedProf.length > 0) {
+        setProfiles(savedProf);
+        const savedActive = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+        setActiveProfileId(
+          savedActive && savedProf.some((p) => p.id === savedActive)
+            ? savedActive
+            : savedProf[0].id
+        );
+      }
+
+      const rawHist = window.localStorage.getItem(HISTORY_KEY);
+      const savedHist = rawHist ? (JSON.parse(rawHist) as HistoryItem[]) : null;
+      if (savedHist && Array.isArray(savedHist)) {
+        setHistoryItems(savedHist);
+      }
+
+      const rawUser = window.localStorage.getItem(LOCAL_USER_KEY);
+      if (rawUser && !isSupabaseConfigured) {
+        setAuthUser(JSON.parse(rawUser) as AuthUser);
+      }
+    } catch {
+      /* ignore corrupt storage */
+    }
+
+    // Restore Supabase session if configured
+    const supabase = getSupabaseBrowser();
+    if (supabase && isSupabaseConfigured) {
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) {
+          const u: AuthUser = {
+            id: data.user.id,
+            email: data.user.email || "",
+            name:
+              (data.user.user_metadata?.full_name as string) ||
+              (data.user.email || "").split("@")[0],
+            source: "supabase",
+          };
+          setAuthUser(u);
+          syncFromSupabase(u.id);
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function syncFromSupabase(userId: string) {
+    const supabase = getSupabaseBrowser();
+    if (!supabase) return;
+    try {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("plan_id, credits_remaining, store_profiles")
+        .eq("id", userId)
+        .single();
+
+      if (prof && !isTestMode) {
+        if (prof.plan_id && PLANS[prof.plan_id as PlanId]) {
+          setCurrentPlan(prof.plan_id as PlanId);
+        }
+        if (typeof prof.credits_remaining === "number") {
+          setCreditsLeft(prof.credits_remaining);
+        }
+        if (Array.isArray(prof.store_profiles) && prof.store_profiles.length > 0) {
+          setProfiles(prof.store_profiles as StoreProfile[]);
+        }
+      }
+
+      const { data: hist } = await supabase
+        .from("generation_history")
+        .select("id, module_id, module_title, product_name, ai_tone, output_text, credits_used, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (hist && hist.length > 0) {
+        setHistoryItems(
+          hist.map((h) => ({
+            id: h.id,
+            moduleId: h.module_id,
+            moduleTitle: h.module_title,
+            productName: h.product_name || "",
+            tone: h.ai_tone,
+            outputText: h.output_text,
+            creditsUsed: h.credits_used,
+            createdAt: h.created_at,
+          }))
+        );
+      }
+    } catch {
+      /* ignore sync errors if schema not yet run */
+    }
+  }
 
   // Genuine, non-resetting 7-day Trial Timer persisted in localStorage
   useEffect(() => {
@@ -121,24 +237,6 @@ export default function FzAppShell() {
     return () => window.clearInterval(timer);
   }, [lang]);
 
-  // Load saved store/client profiles (per device until account login is added)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(PROFILES_KEY);
-      const saved = raw ? (JSON.parse(raw) as StoreProfile[]) : null;
-      if (saved && Array.isArray(saved) && saved.length > 0) {
-        setProfiles(saved);
-        const savedActive = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
-        setActiveProfileId(
-          savedActive && saved.some((p) => p.id === savedActive) ? savedActive : saved[0].id
-        );
-      }
-    } catch {
-      /* ignore corrupt storage */
-    }
-  }, []);
-
   function persistProfiles(next: StoreProfile[], activeId: string) {
     setProfiles(next);
     setActiveProfileId(activeId);
@@ -146,7 +244,15 @@ export default function FzAppShell() {
       window.localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
       window.localStorage.setItem(ACTIVE_PROFILE_KEY, activeId);
     } catch {
-      /* storage full / blocked */
+      /* ignore */
+    }
+    const supabase = getSupabaseBrowser();
+    if (supabase && authUser?.source === "supabase") {
+      supabase
+        .from("profiles")
+        .update({ store_profiles: next })
+        .eq("id", authUser.id)
+        .then(() => {});
     }
   }
 
@@ -168,13 +274,105 @@ export default function FzAppShell() {
     persistProfiles(profiles, id);
   }
 
-  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
+  function handleSaveHistory(entry: {
+    moduleId: number;
+    moduleTitle: string;
+    productName: string;
+    tone: string;
+    outputText: string;
+    creditsUsed: number;
+  }) {
+    const newItem: HistoryItem = {
+      id: `h_${Date.now()}`,
+      ...entry,
+      createdAt: new Date().toISOString(),
+    };
+    setHistoryItems((prev) => {
+      const next = [newItem, ...prev].slice(0, 50);
+      try {
+        window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
 
+    const supabase = getSupabaseBrowser();
+    if (supabase && authUser?.source === "supabase") {
+      supabase
+        .from("generation_history")
+        .insert({
+          user_id: authUser.id,
+          module_id: entry.moduleId,
+          module_title: entry.moduleTitle,
+          product_name: entry.productName,
+          ai_tone: entry.tone,
+          output_text: entry.outputText,
+          credits_used: entry.creditsUsed,
+        })
+        .then(() => {});
+    }
+  }
+
+  function handleDeleteHistory(id: string) {
+    setHistoryItems((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      try {
+        window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+    const supabase = getSupabaseBrowser();
+    if (supabase && authUser?.source === "supabase") {
+      supabase.from("generation_history").delete().eq("id", id).then(() => {});
+    }
+  }
+
+  function handleClearHistory() {
+    setHistoryItems([]);
+    try {
+      window.localStorage.removeItem(HISTORY_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleConsumeCredits(amount: number) {
+    setCreditsLeft((prev) => {
+      const next = Math.max(0, prev - amount);
+      const supabase = getSupabaseBrowser();
+      if (supabase && authUser?.source === "supabase") {
+        supabase
+          .from("profiles")
+          .update({ credits_remaining: next })
+          .eq("id", authUser.id)
+          .then(() => {});
+      }
+      return next;
+    });
+  }
+
+  async function handleLogout() {
+    const supabase = getSupabaseBrowser();
+    if (supabase && authUser?.source === "supabase") {
+      await supabase.auth.signOut();
+    }
+    try {
+      window.localStorage.removeItem(LOCAL_USER_KEY);
+    } catch {
+      /* ignore */
+    }
+    setAuthUser(null);
+  }
+
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const txt = t(lang);
   const plan = PLANS[currentPlan];
   const totalModules = AI_MODULES.length;
   const unlockedCount = plan.unlockedModules.length;
-  const creditPct = Math.max(0, Math.min(100, (creditsLeft / plan.credits) * 100));
+  const creditPct = Math.max(0, Math.min(100, (creditsLeft / Math.max(1, plan.credits)) * 100));
   const isLowCredits = creditPct <= 25 && currentPlan !== "brand";
 
   function handleSwitchPlanDemo(newPlan: PlanId) {
@@ -193,7 +391,12 @@ export default function FzAppShell() {
     } else {
       const introPriceRM =
         currentPlan === "trial" && targetPlan === "pro" ? 79 : undefined;
-      setCheckoutState({ planId: targetPlan, billingCycle: "monthly", introPriceRM });
+      setCheckoutState({
+        kind: "plan",
+        planId: targetPlan,
+        billingCycle: "monthly",
+        introPriceRM,
+      });
     }
   }
 
@@ -231,7 +434,12 @@ export default function FzAppShell() {
             </span>
             <button
               onClick={() =>
-                setCheckoutState({ planId: "pro", billingCycle: "monthly", introPriceRM: 79 })
+                setCheckoutState({
+                  kind: "plan",
+                  planId: "pro",
+                  billingCycle: "monthly",
+                  introPriceRM: 79,
+                })
               }
               className="rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
             >
@@ -241,10 +449,10 @@ export default function FzAppShell() {
         </div>
       )}
 
-      {/* Top Navigation Bar — Clean Logo (No Confusing Crown) + Locked Paid Upgrades */}
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/95 backdrop-blur-md">
         <div className="px-4 h-16 flex items-center justify-between gap-2">
-          {/* Left: Mobile Menu + Enlarged Fz Brand Logo */}
+          {/* Left: Mobile Menu + New Official Fz Circular Logo */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -260,8 +468,8 @@ export default function FzAppShell() {
             >
               <img
                 src="/fz-logo.jpg"
-                alt="Fz AI Logo"
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
+                alt="Bersama Fz Logo"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition bg-white"
               />
               <div className="text-left leading-tight">
                 <div className="text-base sm:text-lg font-black text-white">
@@ -274,9 +482,9 @@ export default function FzAppShell() {
             </button>
           </div>
 
-          {/* Right: Active Plan Status (Read-Only for Customers) + Language Toggle + Paid Upgrade CTA */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden md:flex items-center gap-2 rounded-xl border border-white/10 bg-[#10101a] px-3 py-1.5 text-xs">
+          {/* Right: Active Plan Status + Language Toggle + Auth Login/Logout + Upgrade CTA */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden lg:flex items-center gap-2 rounded-xl border border-white/10 bg-[#10101a] px-3 py-1.5 text-xs">
               <span className="text-slate-400">{lang === "bm" ? "Pelan:" : "Plan:"}</span>
               <span className="font-bold text-amber-300">{plan.name[lang]}</span>
               <span className="text-slate-500">•</span>
@@ -309,34 +517,60 @@ export default function FzAppShell() {
               </button>
             </div>
 
+            {/* Login / Logout Button */}
+            {authUser ? (
+              <button
+                onClick={handleLogout}
+                title={`${authUser.email} — ${lang === "bm" ? "Log Keluar" : "Sign Out"}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#10101a] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-rose-400/40 hover:text-rose-200 transition cursor-pointer"
+              >
+                <span className="hidden sm:inline max-w-[90px] truncate text-emerald-300">
+                  {authUser.name}
+                </span>
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                onClick={() => setAuthModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-amber-400/50 transition cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5 text-amber-400" />
+                <span>{lang === "bm" ? "Log Masuk" : "Sign In"}</span>
+              </button>
+            )}
+
             {currentPlan !== "brand" && (
               <button
                 onClick={() => setActiveTab({ type: "pricing" })}
-                className="inline-flex items-center gap-1 rounded-xl fz-gold-gradient px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1 rounded-xl fz-gold-gradient px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
               >
-                <Flame className="w-3.5 h-3.5 hidden sm:block" />
+                <Flame className="w-3.5 h-3.5" />
                 {txt.upgradeNow}
               </button>
             )}
           </div>
         </div>
 
-        {/* Clean Plan Limit Status Bar on Mobile (Read-Only for Normal Customers) */}
-        <div className="md:hidden border-t border-white/5 bg-[#0c0c15] px-4 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+        {/* Clean Plan Limit Status Bar on Mobile */}
+        <div className="lg:hidden border-t border-white/5 bg-[#0c0c15] px-4 py-1.5 flex items-center justify-between gap-2 text-[11px]">
           <span className="text-slate-300">
             {lang === "bm" ? (
               <>
-                <strong className="text-amber-300">{unlockedCount} daripada {totalModules} modul</strong> dibuka dalam pelan <strong className="text-white">{plan.name.bm}</strong>
+                <strong className="text-amber-300">
+                  {unlockedCount} daripada {totalModules} modul
+                </strong>{" "}
+                dibuka dalam pelan <strong className="text-white">{plan.name.bm}</strong>
               </>
             ) : (
               <>
-                <strong className="text-amber-300">{unlockedCount} of {totalModules} modules</strong> unlocked on <strong className="text-white">{plan.name.en}</strong>
+                <strong className="text-amber-300">
+                  {unlockedCount} of {totalModules} modules
+                </strong>{" "}
+                unlocked on <strong className="text-white">{plan.name.en}</strong>
               </>
             )}
           </span>
-          <span className="text-emerald-400 font-bold shrink-0">
-            {creditsLeft} Token
-          </span>
+          <span className="text-emerald-400 font-bold shrink-0">{creditsLeft} Token</span>
         </div>
 
         {/* Founder Test Mode Bar — ONLY visible when opened via ?test=all or ?plan=... */}
@@ -348,7 +582,7 @@ export default function FzAppShell() {
                 ? "Mod Ujian Pemilik (Pelanggan biasa tidak nampak bar ini):"
                 : "Owner Test Mode (Hidden from regular customers):"}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {PLAN_ORDER.map((pid) => (
                 <button
                   key={pid}
@@ -376,7 +610,7 @@ export default function FzAppShell() {
           } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
           <div className="p-3.5 space-y-4">
-            {/* Store / Client Profiles: customer-managed list (add / edit / delete) */}
+            {/* Store / Client Profiles */}
             <ProfileManager
               lang={lang}
               profiles={profiles}
@@ -407,6 +641,28 @@ export default function FzAppShell() {
 
               <button
                 onClick={() => {
+                  setActiveTab({ type: "history" });
+                  setMobileOpen(false);
+                }}
+                className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  activeTab.type === "history"
+                    ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                    : "text-slate-300 hover:bg-white/5"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <History className="w-4 h-4 text-cyan-400" />
+                  <span>{lang === "bm" ? "Sejarah Janaan" : "Saved History"}</span>
+                </span>
+                {historyItems.length > 0 && (
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                    {historyItems.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => {
                   setActiveTab({ type: "pricing" });
                   setMobileOpen(false);
                 }}
@@ -421,20 +677,20 @@ export default function FzAppShell() {
               </button>
 
               {isTestMode && (
-              <button
-                onClick={() => {
-                  setActiveTab({ type: "finance" });
-                  setMobileOpen(false);
-                }}
-                className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                  activeTab.type === "finance"
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "text-slate-300 hover:bg-white/5"
-                }`}
-              >
-                <Coins className="w-4 h-4 text-emerald-400" />
-                <span>{txt.navFinance}</span>
-              </button>
+                <button
+                  onClick={() => {
+                    setActiveTab({ type: "finance" });
+                    setMobileOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                    activeTab.type === "finance"
+                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      : "text-slate-300 hover:bg-white/5"
+                  }`}
+                >
+                  <Coins className="w-4 h-4 text-emerald-400" />
+                  <span>{txt.navFinance}</span>
+                </button>
               )}
             </div>
 
@@ -485,7 +741,7 @@ export default function FzAppShell() {
             ))}
           </div>
 
-          {/* Smart Credit Usage Meter */}
+          {/* Smart Credit Usage Meter + Top-Up Shortcut */}
           <div className="p-3.5 border-t border-white/10 space-y-3">
             <div className="rounded-xl border border-white/10 bg-[#10101a] p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px]">
@@ -504,25 +760,40 @@ export default function FzAppShell() {
               </div>
 
               {isLowCredits && (
-                <div className="pt-1 text-[11px] text-amber-200 space-y-1.5">
+                <div className="pt-1 text-[11px] text-amber-200 space-y-1">
                   <p className="font-bold text-rose-300">{txt.creditsLowTitle}</p>
                   <p className="text-slate-300 leading-snug">{txt.creditsLowBody}</p>
                 </div>
               )}
 
-              {currentPlan !== "brand" && (
+              <div className="flex gap-1.5 pt-1">
                 <button
-                  onClick={() => setActiveTab({ type: "pricing" })}
-                  className="w-full rounded-lg fz-gold-gradient py-1.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
+                  onClick={() => {
+                    setActiveTab({ type: "pricing" });
+                    setMobileOpen(false);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/10 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
                 >
-                  {txt.upgradeNow}
+                  <Zap className="w-3 h-3" />
+                  {lang === "bm" ? "Top-Up" : "Top Up"}
                 </button>
-              )}
+                {currentPlan !== "brand" && (
+                  <button
+                    onClick={() => {
+                      setActiveTab({ type: "pricing" });
+                      setMobileOpen(false);
+                    }}
+                    className="flex-1 rounded-lg fz-gold-gradient py-1.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition cursor-pointer"
+                  >
+                    {lang === "bm" ? "Naik Taraf" : "Upgrade"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </aside>
 
-        {/* Main Content Viewport — Safe bottom & right breathing room on mobile */}
+        {/* Main Content Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-32 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
           <div>
             {activeTab.type === "overview" && (
@@ -536,6 +807,7 @@ export default function FzAppShell() {
                 showFinanceLink={isTestMode}
                 onSelectCheckout={(planId, billingCycle) =>
                   setCheckoutState({
+                    kind: "plan",
                     planId,
                     billingCycle,
                     introPriceRM:
@@ -555,11 +827,21 @@ export default function FzAppShell() {
                 creditsLeft={creditsLeft}
                 profile={activeProfile}
                 isOwnerMode={isTestMode}
-                onConsumeCredit={(amount) =>
-                  setCreditsLeft((c) => Math.max(0, c - amount))
-                }
+                onConsumeCredit={handleConsumeCredits}
+                onSaveHistory={handleSaveHistory}
                 onRequestUpgrade={handleRequestUpgrade}
                 onSelectModule={handleSelectModule}
+              />
+            )}
+
+            {activeTab.type === "history" && (
+              <HistoryView
+                lang={lang}
+                currentPlan={currentPlan}
+                items={historyItems}
+                onDeleteItem={handleDeleteHistory}
+                onClearAll={handleClearHistory}
+                onRequestUpgrade={handleRequestUpgrade}
               />
             )}
 
@@ -569,12 +851,19 @@ export default function FzAppShell() {
                 currentPlan={currentPlan}
                 onSelectCheckout={(planId, billingCycle) =>
                   setCheckoutState({
+                    kind: "plan",
                     planId,
                     billingCycle,
                     introPriceRM:
                       currentPlan === "trial" && planId === "pro" && billingCycle === "monthly"
                         ? 79
                         : undefined,
+                  })
+                }
+                onSelectTopUp={(pack) =>
+                  setCheckoutState({
+                    kind: "topup",
+                    topUpPack: pack,
                   })
                 }
               />
@@ -609,7 +898,9 @@ export default function FzAppShell() {
               <p className="font-bold text-white">
                 {lang === "bm" ? "Hubungi Sokongan Fz AI" : "Contact Fz AI Support"}
               </p>
-              <p>Emel: <span className="text-slate-200">support@fzai.my</span></p>
+              <p>
+                Emel: <span className="text-slate-200">support@fzai.my</span>
+              </p>
               <p>
                 {lang === "bm"
                   ? "Waktu Sokongan: Isnin – Jumaat, 9:00 pagi – 6:00 petang (MYT)"
@@ -623,17 +914,44 @@ export default function FzAppShell() {
         </main>
       </div>
 
-      {/* FPX / DuitNow Checkout Modal */}
+      {/* Auth Modal (#1) */}
+      {authModalOpen && (
+        <AuthModal
+          lang={lang}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthSuccess={(user) => {
+            setAuthUser(user);
+            if (user.source === "local") {
+              try {
+                window.localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(user));
+              } catch {
+                /* ignore */
+              }
+            } else {
+              syncFromSupabase(user.id);
+            }
+          }}
+        />
+      )}
+
+      {/* FPX / DuitNow Checkout Modal (Plans + Top-Up Packs) */}
       {checkoutState && (
         <CheckoutModal
+          kind={checkoutState.kind}
           planId={checkoutState.planId}
           billingCycle={checkoutState.billingCycle}
           introPriceRM={checkoutState.introPriceRM}
+          topUpPack={checkoutState.topUpPack}
+          userId={authUser?.id}
+          defaultEmail={authUser?.email}
           lang={lang}
           onClose={() => setCheckoutState(null)}
-          onSuccess={(upgradedPlan) => {
+          onSuccessPlan={(upgradedPlan) => {
             setCurrentPlan(upgradedPlan);
             setCreditsLeft(PLANS[upgradedPlan].credits);
+          }}
+          onSuccessTopUp={(tokensAdded) => {
+            setCreditsLeft((c) => c + tokensAdded);
           }}
         />
       )}

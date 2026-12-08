@@ -174,6 +174,44 @@ export const PLANS: Record<PlanId, PlanConfig> = {
 
 export const PLAN_ORDER: PlanId[] = ["trial", "starter", "pro", "brand"];
 
+export interface TopUpPack {
+  id: "topup_50" | "topup_150" | "topup_500";
+  tokens: number;
+  priceRM: number;
+  badge?: Record<UiLang, string>;
+  label: Record<UiLang, string>;
+  desc: Record<UiLang, string>;
+}
+
+export const TOPUP_PACKS: TopUpPack[] = [
+  {
+    id: "topup_50",
+    tokens: 50,
+    priceRM: 9,
+    label: { bm: "+50 Token Segera", en: "+50 Instant Tokens" },
+    desc: { bm: "~15–25 janaan tambahan", en: "~15–25 extra runs" },
+  },
+  {
+    id: "topup_150",
+    tokens: 150,
+    priceRM: 19,
+    badge: { bm: "PALING JIMAT", en: "BEST VALUE" },
+    label: { bm: "+150 Token Segera", en: "+150 Instant Tokens" },
+    desc: { bm: "~45–75 janaan tambahan (13 sen/token)", en: "~45–75 extra runs" },
+  },
+  {
+    id: "topup_500",
+    tokens: 500,
+    priceRM: 49,
+    label: { bm: "+500 Token Kempen", en: "+500 Campaign Tokens" },
+    desc: { bm: "Untuk kempen besar & pasukan", en: "For big campaigns & teams" },
+  },
+];
+
+export function getTopUpPackById(id: string): TopUpPack | undefined {
+  return TOPUP_PACKS.find((p) => p.id === id);
+}
+
 export function isModuleUnlocked(planId: PlanId, moduleId: number): boolean {
   return PLANS[planId].unlockedModules.includes(moduleId);
 }

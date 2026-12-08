@@ -1,21 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Lock, Crown, Sparkles, ShieldCheck, HelpCircle, Users } from "lucide-react";
+import { Check, Lock, Crown, Sparkles, ShieldCheck, HelpCircle, Users, Zap } from "lucide-react";
 import { AI_MODULES } from "@/lib/modules";
-import { PLANS, PlanId, UiLang, isModuleUnlocked } from "@/lib/plans";
+import { PLANS, PlanId, TOPUP_PACKS, TopUpPack, UiLang, isModuleUnlocked } from "@/lib/plans";
 import { t } from "@/lib/i18n";
 
 interface PricingViewProps {
   lang: UiLang;
   currentPlan: PlanId;
   onSelectCheckout: (planId: PlanId, billingCycle: "monthly" | "annual") => void;
+  onSelectTopUp: (pack: TopUpPack) => void;
 }
 
 export default function PricingView({
   lang,
   currentPlan,
   onSelectCheckout,
+  onSelectTopUp,
 }: PricingViewProps) {
   const txt = t(lang);
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
@@ -214,6 +216,53 @@ export default function PricingView({
             </div>
           );
         })}
+      </div>
+
+      {/* Token Top-Up Packs Section (#4) */}
+      <div className="rounded-2xl border border-amber-500/25 bg-gradient-to-br from-[#141220] via-[#10101a] to-[#0b0b12] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-400" />
+              {lang === "bm"
+                ? "Pakej Tambah Nilai Token (Top-Up Segera)"
+                : "Instant Token Top-Up Packs"}
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {lang === "bm"
+                ? "Kehabisan token di tengah bulan? Tambah token serta-merta tanpa tukar pelan."
+                : "Running low mid-month? Add extra tokens instantly without changing your plan."}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {TOPUP_PACKS.map((pack) => (
+            <div
+              key={pack.id}
+              className="rounded-xl border border-white/10 bg-[#080811] p-4 flex flex-col justify-between gap-3 relative"
+            >
+              {pack.badge && (
+                <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                  {pack.badge[lang]}
+                </span>
+              )}
+              <div>
+                <p className="text-sm font-extrabold text-amber-300">{pack.label[lang]}</p>
+                <p className="text-xs text-slate-400 mt-0.5">{pack.desc[lang]}</p>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                <span className="text-xl font-black text-white">RM{pack.priceRM}</span>
+                <button
+                  onClick={() => onSelectTopUp(pack)}
+                  className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 transition cursor-pointer"
+                >
+                  {lang === "bm" ? "Tambah Nilai" : "Top Up"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Honest Guarantee Strip */}
