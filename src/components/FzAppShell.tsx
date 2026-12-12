@@ -13,6 +13,8 @@ import {
   LogIn,
   LogOut,
   ExternalLink,
+  Clock,
+  Coins,
 } from "lucide-react";
 import {
   AI_MODULES,
@@ -33,11 +35,18 @@ type ActiveTab =
   | { type: "module"; moduleId: number }
   | { type: "history" };
 
+// 5 Free Modules unlocked for 7 days (20 Free Tokens)
+export const FREE_TRIAL_MODULE_IDS = [2, 3, 4, 12, 13];
+const FREE_TRIAL_TOKENS = 20;
+const FREE_TRIAL_DAYS = 7;
+
 const MAX_PROFILES = 10;
 const PROFILES_KEY = "fz_ai_profiles_v1";
 const ACTIVE_PROFILE_KEY = "fz_ai_active_profile_v1";
 const HISTORY_KEY = "fz_ai_history_v1";
 const LOCAL_USER_KEY = "fz_ai_local_user_v1";
+const TRIAL_START_KEY = "fz_free7d_started_at_v2";
+const TRIAL_TOKENS_KEY = "fz_free7d_tokens_v2";
 
 const DEFAULT_PROFILES: StoreProfile[] = [
   { id: "default", name: "Kedai Saya", niche: "" },
@@ -54,9 +63,12 @@ export default function FzAppShell() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
-  // Public link is DEMO mode (only Module #3 unlocked; others locked -> fzhab.online).
-  // Use ?test=all or ?access=full to unlock all 18/18 modules.
+
+  // Full access (?access=full or ?test=all) vs Public 7-Day Free Trial (5 modules + 20 tokens)
   const [fullAccess, setFullAccess] = useState(false);
+  const [tokensLeft, setTokensLeft] = useState<number>(FREE_TRIAL_TOKENS);
+  const [trialExpired, setTrialExpired] = useState(false);
+  const [trialRemainingText, setTrialRemainingText] = useState<string>("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -67,12 +79,46 @@ export default function FzAppShell() {
     if (tParam === "all" || aParam === "full" || dParam === "all") {
       setFullAccess(true);
     }
+
+    // Load persisted 20 free tokens (never resets on refresh)
+    const savedTokens = window.localStorage.getItem(TRIAL_TOKENS_KEY);
+    if (savedTokens !== null && !Number.isNaN(Number(savedTokens))) {
+      setTokensLeft(Math.max(0, Number(savedTokens)));
+    } else {
+      window.localStorage.setItem(TRIAL_TOKENS_KEY, String(FREE_TRIAL_TOKENS));
+    }
   }, []);
 
-  const unlockedIds = useMemo(
-    () => (fullAccess ? AI_MODULES.map((m) => m.id) : [3]),
-    [fullAccess]
-  );
+  // Genuine, non-resetting 7-Day Free Trial countdown
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let startMs = Number(window.localStorage.getItem(TRIAL_START_KEY));
+    if (!startMs || Number.isNaN(startMs)) {
+      startMs = Date.now();
+      window.localStorage.setItem(TRIAL_START_KEY, String(startMs));
+    }
+    const endMs = startMs + FREE_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+
+    const tick = () => {
+      const diff = endMs - Date.now();
+      if (diff <= 0) {
+        setTrialExpired(true);
+        setTrialRemainingText(lang === "bm" ? "Tamat tempoh" : "Expired");
+      } else {
+        setTrialExpired(false);
+        const days = Math.floor(diff / (24 * 60 * 60 * 1000));
+        const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+        const mins = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+        setTrialRemainingText(
+          lang === "bm" ? `${days}h ${hours}j ${mins}m` : `${days}d ${hours}h ${mins}m`
+        );
+      }
+    };
+
+    tick();
+    const id = window.setInterval(tick, 60000);
+    return () => window.clearInterval(id);
+  }, [lang]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -159,8 +205,21 @@ export default function FzAppShell() {
         );
       }
     } catch {
-      /* ignore sync errors if schema not yet run */
+      /* ignore sync errors */
     }
+  }
+
+  function handleConsumeTokens(amount: number) {
+    if (fullAccess) return;
+    setTokensLeft((prev) => {
+      const next = Math.max(0, prev - amount);
+      try {
+        window.localStorage.setItem(TRIAL_TOKENS_KEY, String(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }
 
   function persistProfiles(next: StoreProfile[], activeId: string) {
@@ -234,7 +293,7 @@ export default function FzAppShell() {
           product_name: entry.productName,
           ai_tone: entry.tone,
           output_text: entry.outputText,
-          credits_used: 0,
+          credits_used: entry.creditsUsed,
         })
         .then(() => {});
     }
@@ -283,8 +342,15 @@ export default function FzAppShell() {
     setMobileOpen(false);
   }
 
+  const unlockedIds = useMemo(
+    () => (fullAccess ? AI_MODULES.map((m) => m.id) : FREE_TRIAL_MODULE_IDS),
+    [fullAccess]
+  );
+
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const txt = t(lang);
+  const tokenPct = Math.max(0, Math.min(100, (tokensLeft / FREE_TRIAL_TOKENS) * 100));
+  const isLowTokens = !fullAccess && tokensLeft <= 6;
 
   const filteredSidebarModules = useMemo(() => {
     const q = sidebarQuery.trim().toLowerCase();
@@ -298,18 +364,68 @@ export default function FzAppShell() {
     );
   }, [sidebarQuery]);
 
-  const sidebarGroups = MODULE_CATEGORIES.filter((c) => c.id !== "all")
-    .map((cat) => ({
-      label: cat.label[lang],
-      list: filteredSidebarModules
-        .filter((m) => m.category === cat.id)
+  // Sidebar Psychological Ordering: 5 Free Modules pinned on top, then 13 Pro/Full modules below
+  const freeSidebarModules = useMemo(
+    () =>
+      filteredSidebarModules
+        .filter((m) => unlockedIds.includes(m.id))
         .sort((a, b) => a.id - b.id),
-    }))
-    .filter((g) => g.list.length > 0);
+    [filteredSidebarModules, unlockedIds]
+  );
+
+  const lockedSidebarGroups = useMemo(
+    () =>
+      MODULE_CATEGORIES.filter((c) => c.id !== "all")
+        .map((cat) => ({
+          label: cat.label[lang],
+          list: filteredSidebarModules
+            .filter((m) => m.category === cat.id && !unlockedIds.includes(m.id))
+            .sort((a, b) => a.id - b.id),
+        }))
+        .filter((g) => g.list.length > 0),
+    [filteredSidebarModules, unlockedIds, lang]
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#06060b] text-slate-100">
-      {/* Top Navigation Bar — Clean, Zero Payment/Paywall Clutter */}
+      {/* Psychology Top Strip: 7-Day Free Trial + 20 Free Tokens Scarcity & Endowment */}
+      {!fullAccess && (
+        <div className="bg-gradient-to-r from-emerald-950/80 via-[#151226] to-amber-950/70 border-b border-amber-500/25 px-4 py-2">
+          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-slate-200">
+              <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                <Coins className="w-3.5 h-3.5" />
+                {tokensLeft} / {FREE_TRIAL_TOKENS}{" "}
+                {lang === "bm" ? "Token Percuma" : "Free Tokens"}
+              </span>
+              {trialRemainingText && (
+                <span className="inline-flex items-center gap-1 text-amber-200">
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  {lang === "bm" ? `Baki 7 Hari: ${trialRemainingText}` : `7-Day Pass: ${trialRemainingText}`}
+                </span>
+              )}
+              <span className="hidden md:inline text-slate-400">
+                •{" "}
+                {lang === "bm"
+                  ? "5 Modul Percuma Dibuka • 13 Modul Penuh di fzhab.online"
+                  : "5 Free Modules Open • 13 Full Modules at fzhab.online"}
+              </span>
+            </div>
+
+            <a
+              href="https://fzhab.online"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition shrink-0"
+            >
+              <span>{lang === "bm" ? "Buka Semua 18 Modul" : "Unlock All 18 Modules"}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080810]/95 backdrop-blur-md">
         <div className="px-4 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -396,11 +512,11 @@ export default function FzAppShell() {
         {/* Sidebar */}
         <aside
           className={`${
-            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-20" : "hidden"
+            mobileOpen ? "fixed inset-y-0 left-0 z-40 block pt-24" : "hidden"
           } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
           <div className="p-3.5 space-y-4">
-            {/* Store / Client Profiles (1 profile in Demo, up to 10 in Full Access) */}
+            {/* Store / Client Profiles */}
             <ProfileManager
               lang={lang}
               profiles={profiles}
@@ -464,14 +580,46 @@ export default function FzAppShell() {
               />
             </div>
 
-            {/* All 18 AI Mode Modules Grouped & Sorted Numerically */}
-            {sidebarGroups.map((group) => (
+            {/* Pinned Section 1: 5 Free Modules on Top */}
+            {freeSidebarModules.length > 0 && (
+              <div className="space-y-1">
+                <div className="px-3 text-[10px] font-extrabold tracking-wider text-emerald-400 uppercase">
+                  {fullAccess
+                    ? lang === "bm"
+                      ? "SEMUA 18 MODUL AKTIF"
+                      : "ALL 18 MODULES ACTIVE"
+                    : lang === "bm"
+                      ? "🎁 5 MODUL PERCUMA (7 HARI)"
+                      : "🎁 5 FREE MODULES (7 DAYS)"}
+                </div>
+                {freeSidebarModules.map((m) => {
+                  const active =
+                    activeTab.type === "module" && activeTab.moduleId === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => handleSelectModule(m.id)}
+                      className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+                          : "text-slate-100 hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="truncate">{m.shortTitle[lang]}</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Section 2: 13 Locked Pro/Full Modules */}
+            {lockedSidebarGroups.map((group) => (
               <div key={group.label} className="space-y-1">
                 <div className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                  {group.label}
+                  🔒 {group.label}
                 </div>
                 {group.list.map((m) => {
-                  const unlocked = unlockedIds.includes(m.id);
                   const active =
                     activeTab.type === "module" && activeTab.moduleId === m.id;
                   return (
@@ -481,52 +629,70 @@ export default function FzAppShell() {
                       className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
                         active
                           ? "bg-amber-500/15 text-amber-200 border border-amber-500/30 font-bold"
-                          : unlocked
-                            ? "text-slate-200 hover:bg-white/5"
-                            : "text-slate-500 hover:bg-white/5 hover:text-slate-300"
+                          : "text-slate-500 hover:bg-white/5 hover:text-slate-300"
                       }`}
                     >
                       <span className="truncate">{m.shortTitle[lang]}</span>
-                      {unlocked ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      ) : (
-                        <Lock className="w-3.5 h-3.5 text-amber-500/70 shrink-0" />
-                      )}
+                      <Lock className="w-3.5 h-3.5 text-amber-500/70 shrink-0" />
                     </button>
                   );
                 })}
               </div>
             ))}
           </div>
+
+          {/* Sidebar Psychology Token Meter (20 Free Tokens / 7 Days) */}
+          {!fullAccess && (
+            <div className="p-3.5 border-t border-white/10">
+              <div className="rounded-xl border border-white/10 bg-[#10101a] p-3 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">
+                    {lang === "bm" ? "Baki Token Percuma" : "Free Tokens Left"}
+                  </span>
+                  <span className="font-bold text-white">
+                    {tokensLeft} / {FREE_TRIAL_TOKENS}
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    style={{ width: `${tokenPct}%` }}
+                    className={`h-full rounded-full transition-all ${
+                      isLowTokens ? "bg-rose-500" : "fz-gold-gradient"
+                    }`}
+                  />
+                </div>
+                {isLowTokens && (
+                  <p className="text-[11px] text-rose-300 font-semibold leading-snug">
+                    {lang === "bm"
+                      ? "Token percuma hampir habis! Teruskan akses penuh di fzhab.online."
+                      : "Free tokens running low! Continue full access at fzhab.online."}
+                  </p>
+                )}
+                <a
+                  href="https://fzhab.online"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-1 rounded-lg fz-gold-gradient py-1.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition"
+                >
+                  <span>{lang === "bm" ? "Buka Penuh di fzhab.online" : "Unlock at fzhab.online"}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          )}
         </aside>
 
         {/* Main Content Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-32 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
-          {/* Demo Mode Notice Banner */}
-          {!fullAccess && (
-            <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-amber-100">
-                {lang === "bm"
-                  ? "Mod Demo: 1 daripada 18 modul dibuka (#3 Skrip Viral) untuk ujian percuma. Dapatkan akses penuh semua 18 modul di fzhab.online."
-                  : "Demo Mode: 1 of 18 modules unlocked (#3 Viral Script) for free testing. Get full 18-module access at fzhab.online."}
-              </span>
-              <a
-                href="https://fzhab.online"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition shrink-0"
-              >
-                <span>fzhab.online</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          )}
-
           <div>
             {activeTab.type === "overview" && (
               <OverviewView
                 lang={lang}
                 unlockedIds={unlockedIds}
+                fullAccess={fullAccess}
+                tokensLeft={tokensLeft}
+                maxTokens={FREE_TRIAL_TOKENS}
+                trialRemainingText={trialRemainingText}
                 historyCount={historyItems.length}
                 onSelectModule={handleSelectModule}
                 onGoHistory={() => setActiveTab({ type: "history" })}
@@ -538,8 +704,14 @@ export default function FzAppShell() {
                 module={getModuleById(activeTab.moduleId)}
                 lang={lang}
                 unlocked={unlockedIds.includes(activeTab.moduleId)}
+                fullAccess={fullAccess}
+                tokensLeft={tokensLeft}
+                maxTokens={FREE_TRIAL_TOKENS}
+                trialExpired={trialExpired}
                 profile={activeProfile}
+                onConsumeTokens={handleConsumeTokens}
                 onSaveHistory={handleSaveHistory}
+                onSelectModule={handleSelectModule}
               />
             )}
 
@@ -553,7 +725,7 @@ export default function FzAppShell() {
             )}
           </div>
 
-          {/* Clean Contact Footer (No Billing/Refund Clutter) */}
+          {/* Clean Contact Footer */}
           <footer className="border-t border-white/10 pt-6 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="font-bold text-amber-300">Fz AI — {txt.tagline}</p>
@@ -565,8 +737,15 @@ export default function FzAppShell() {
             </div>
             <div className="text-left sm:text-right space-y-0.5">
               <p>
-                {lang === "bm" ? "Sokongan:" : "Support:"}{" "}
-                <span className="text-slate-200">support@fzai.my</span>
+                Portal Rasmi:{" "}
+                <a
+                  href="https://fzhab.online"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber-300 hover:underline font-semibold"
+                >
+                  fzhab.online
+                </a>
               </p>
               <p className="text-[11px] text-slate-500">
                 © {new Date().getFullYear()} Bersama Fz. All rights reserved.

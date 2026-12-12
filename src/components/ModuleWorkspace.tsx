@@ -19,11 +19,14 @@ import {
   Tag,
   Lock,
   ExternalLink,
+  Coins,
+  ArrowRight,
 } from "lucide-react";
 import {
   AiModuleConfig,
   PRODUCT_CATEGORY_PRESETS,
   TARGET_AUDIENCE_PRESETS,
+  getModuleById,
 } from "@/lib/modules";
 import { AiTone, UiLang } from "@/lib/plans";
 import { t } from "@/lib/i18n";
@@ -32,7 +35,12 @@ interface ModuleWorkspaceProps {
   module: AiModuleConfig;
   lang: UiLang;
   unlocked: boolean;
+  fullAccess: boolean;
+  tokensLeft: number;
+  maxTokens: number;
+  trialExpired: boolean;
   profile?: { name: string; niche: string };
+  onConsumeTokens: (amount: number) => void;
   onSaveHistory?: (entry: {
     moduleId: number;
     moduleTitle: string;
@@ -41,6 +49,7 @@ interface ModuleWorkspaceProps {
     outputText: string;
     creditsUsed: number;
   }) => void;
+  onSelectModule: (moduleId: number) => void;
 }
 
 function buildInitialInputs(m: AiModuleConfig): Record<string, string> {
@@ -80,8 +89,14 @@ export default function ModuleWorkspace({
   module,
   lang,
   unlocked,
+  fullAccess,
+  tokensLeft,
+  maxTokens,
+  trialExpired,
   profile,
+  onConsumeTokens,
   onSaveHistory,
+  onSelectModule,
 }: ModuleWorkspaceProps) {
   const txt = t(lang);
 
@@ -101,6 +116,8 @@ export default function ModuleWorkspace({
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [selectedAudiences, setSelectedAudiences] = useState<string[]>([]);
   const [categoryOpen, setCategoryOpen] = useState(false);
+
+  const totalTokenCost = module.creditCost + (photoBase64 ? 1 : 0);
 
   useEffect(() => {
     setInputs(buildInitialInputs(module));
@@ -157,6 +174,22 @@ export default function ModuleWorkspace({
   const netMarginPct = sp > 0 ? (netProfitUnit / sp) * 100 : 0;
 
   async function handleGenerate() {
+    if (!fullAccess && trialExpired) {
+      setErrorMsg(
+        lang === "bm"
+          ? "Tempoh percubaan 7 hari anda telah tamat. Dapatkan akses penuh semua 18 modul di fzhab.online."
+          : "Your 7-day free trial has ended. Unlock full 18-module access at fzhab.online."
+      );
+      return;
+    }
+    if (!fullAccess && tokensLeft < totalTokenCost) {
+      setErrorMsg(
+        lang === "bm"
+          ? `Baki token percuma tidak mencukupi (perlukan ${totalTokenCost} token, baki ${tokensLeft}). Dapatkan akses penuh di fzhab.online!`
+          : `Not enough free tokens (needs ${totalTokenCost}, you have ${tokensLeft}). Unlock full access at fzhab.online!`
+      );
+      return;
+    }
     const hasTypedText = Object.entries(inputs).some(
       ([k, v]) =>
         String(v || "").trim().length > 0 &&
@@ -191,6 +224,7 @@ export default function ModuleWorkspace({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
       setOutput(data.output);
+      onConsumeTokens(totalTokenCost);
       if (onSaveHistory) {
         onSaveHistory({
           moduleId: module.id,
@@ -203,7 +237,7 @@ export default function ModuleWorkspace({
             module.shortTitle[lang],
           tone,
           outputText: data.output,
-          creditsUsed: 0,
+          creditsUsed: fullAccess ? 0 : totalTokenCost,
         });
       }
     } catch (e) {
@@ -783,6 +817,22 @@ export default function ModuleWorkspace({
             </div>
           )}
 
+          {!fullAccess && (
+            <div className="rounded-xl border border-white/10 bg-[#07070e] px-3.5 py-2 flex items-center justify-between text-xs">
+              <span className="text-slate-400 flex items-center gap-1.5">
+                <Coins className="w-3.5 h-3.5 text-emerald-400" />
+                {lang === "bm" ? "Baki Percuma:" : "Free Left:"}{" "}
+                <strong className="text-emerald-400">
+                  {tokensLeft} / {maxTokens}
+                </strong>
+              </span>
+              <span className="text-slate-400">
+                {lang === "bm" ? "Potongan:" : "Cost:"}{" "}
+                <strong className="text-amber-300">-{totalTokenCost} Token</strong>
+              </span>
+            </div>
+          )}
+
           <button
             onClick={handleGenerate}
             disabled={loading}
@@ -791,9 +841,13 @@ export default function ModuleWorkspace({
             <Sparkles className="w-4 h-4" />
             {loading
               ? txt.generatingBtn
-              : lang === "bm"
-                ? "Jana Dengan AI Mode"
-                : "Generate with AI Mode"}
+              : fullAccess
+                ? lang === "bm"
+                  ? "Jana Dengan AI Mode"
+                  : "Generate with AI Mode"
+                : lang === "bm"
+                  ? `Jana Dengan AI Mode (-${totalTokenCost} Token)`
+                  : `Generate with AI Mode (-${totalTokenCost} Tokens)`}
           </button>
         </div>
 
@@ -846,6 +900,28 @@ export default function ModuleWorkspace({
               </div>
             )}
           </div>
+
+          {/* Peak-End Psychology Momentum Card right after successful generation */}
+          {output && !fullAccess && (
+            <div className="mt-4 rounded-xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-pink-500/10 to-transparent p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-amber-100 leading-relaxed">
+                <span className="font-bold text-amber-300">✨ Suka hasil ini? </span>
+                {lang === "bm"
+                  ? "Buka 13 lagi modul lanjutan (Kira Untung Bersih #6, Audit Iklan #9, e-Invoice LHDN #11) di fzhab.online!"
+                  : "Unlock 13 more advanced modules (Net-Profit #6, Ad Audit #9, LHDN e-Invoice #11) at fzhab.online!"}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => onSelectModule(module.nextSuggestedModuleId || 6)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25 transition cursor-pointer"
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{getModuleById(module.nextSuggestedModuleId || 6).shortTitle[lang]}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
