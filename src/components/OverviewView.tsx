@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import {
   CheckCircle2,
+  Lock,
   Sparkles,
   ArrowRight,
   Search,
@@ -19,6 +20,7 @@ import { t } from "@/lib/i18n";
 
 interface OverviewViewProps {
   lang: UiLang;
+  unlockedIds: number[];
   historyCount: number;
   onSelectModule: (moduleId: number) => void;
   onGoHistory: () => void;
@@ -26,12 +28,14 @@ interface OverviewViewProps {
 
 export default function OverviewView({
   lang,
+  unlockedIds,
   historyCount,
   onSelectModule,
   onGoHistory,
 }: OverviewViewProps) {
   const txt = t(lang);
   const totalModules = AI_MODULES.length;
+  const unlockedCount = unlockedIds.length;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState<ModuleCategory | "all">("all");
@@ -109,9 +113,15 @@ export default function OverviewView({
               {lang === "bm" ? "Modul AI Mode Sedia Digunakan" : "AI Mode Modules Ready"}
             </p>
             <p className="mt-1 text-xl font-bold text-white">
-              {totalModules} / {totalModules}{" "}
-              <span className="text-xs font-normal text-emerald-400">
-                {lang === "bm" ? "Semua terbuka" : "All unlocked"}
+              {unlockedCount} / {totalModules}{" "}
+              <span className="text-xs font-normal text-amber-300">
+                {unlockedCount < totalModules
+                  ? lang === "bm"
+                    ? "Mod Demo"
+                    : "Demo Mode"
+                  : lang === "bm"
+                    ? "Akses Penuh"
+                    : "Full Access"}
               </span>
             </p>
           </div>
@@ -185,39 +195,60 @@ export default function OverviewView({
           ))}
         </div>
 
-        {/* All 18 Modules Grid — All Open, Zero Payment Barriers */}
+        {/* Modules Grid — Demo Mode shows Clear Locked State for Locked Modules */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pt-1">
-          {filteredModules.map((mod) => (
-            <button
-              key={mod.id}
-              onClick={() => onSelectModule(mod.id)}
-              className="group text-left rounded-xl border border-white/10 bg-[#10101a] hover:border-amber-400/50 hover:bg-[#141422] p-4 sm:p-5 transition-all cursor-pointer flex flex-col justify-between gap-3"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                    #{mod.id}
-                  </span>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500/75 shrink-0" />
+          {filteredModules.map((mod) => {
+            const isUnlocked = unlockedIds.includes(mod.id);
+            return (
+              <button
+                key={mod.id}
+                onClick={() => onSelectModule(mod.id)}
+                className={`group text-left rounded-xl border p-4 sm:p-5 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  isUnlocked
+                    ? "border-white/10 bg-[#10101a] hover:border-amber-400/50 hover:bg-[#141422]"
+                    : "border-amber-500/20 bg-[#0b0b12]/80 opacity-85 hover:opacity-100 hover:border-amber-400/50"
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                      #{mod.id}
+                    </span>
+                    {isUnlocked ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                        <Lock className="w-3 h-3" />
+                        {lang === "bm" ? "Terkunci (Demo)" : "Locked (Demo)"}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="text-sm font-bold text-white group-hover:text-amber-300 transition break-words">
+                    {mod.title[lang]}
+                  </h3>
+
+                  <p className="text-xs text-slate-400 leading-relaxed break-words whitespace-normal">
+                    {mod.problemSolved[lang]}
+                  </p>
                 </div>
 
-                <h3 className="text-sm font-bold text-white group-hover:text-amber-300 transition break-words">
-                  {mod.title[lang]}
-                </h3>
-
-                <p className="text-xs text-slate-400 leading-relaxed break-words whitespace-normal">
-                  {mod.problemSolved[lang]}
-                </p>
-              </div>
-
-              <div className="pt-2.5 border-t border-white/5 flex items-center justify-between text-xs gap-2">
-                <span className="text-emerald-400 font-semibold">
-                  {lang === "bm" ? "Buka & Jana" : "Open & Generate"}
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:translate-x-0.5 transition" />
-              </div>
-            </button>
-          ))}
+                <div className="pt-2.5 border-t border-white/5 flex items-center justify-between text-xs gap-2">
+                  {isUnlocked ? (
+                    <span className="text-emerald-400 font-semibold">
+                      {lang === "bm" ? "Buka & Jana" : "Open & Generate"}
+                    </span>
+                  ) : (
+                    <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      {lang === "bm" ? "Buka di fzhab.online" : "Unlock at fzhab.online"}
+                    </span>
+                  )}
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:translate-x-0.5 transition" />
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {filteredModules.length === 0 && (

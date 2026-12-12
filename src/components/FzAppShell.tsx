@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import {
   LayoutDashboard,
   CheckCircle2,
+  Lock,
   Menu,
   X,
   Globe,
@@ -11,6 +12,7 @@ import {
   History,
   LogIn,
   LogOut,
+  ExternalLink,
 } from "lucide-react";
 import {
   AI_MODULES,
@@ -52,6 +54,25 @@ export default function FzAppShell() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  // Public link is DEMO mode (only Module #3 unlocked; others locked -> fzhab.online).
+  // Use ?test=all or ?access=full to unlock all 18/18 modules.
+  const [fullAccess, setFullAccess] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tParam = params.get("test")?.toLowerCase();
+    const aParam = params.get("access")?.toLowerCase();
+    const dParam = params.get("demo")?.toLowerCase();
+    if (tParam === "all" || aParam === "full" || dParam === "all") {
+      setFullAccess(true);
+    }
+  }, []);
+
+  const unlockedIds = useMemo(
+    () => (fullAccess ? AI_MODULES.map((m) => m.id) : [3]),
+    [fullAccess]
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -379,16 +400,16 @@ export default function FzAppShell() {
           } lg:block w-68 shrink-0 border-r border-white/10 bg-[#0a0a12] flex flex-col justify-between overflow-y-auto`}
         >
           <div className="p-3.5 space-y-4">
-            {/* Store / Client Profiles (Multi-Profile Open to Everyone) */}
+            {/* Store / Client Profiles (1 profile in Demo, up to 10 in Full Access) */}
             <ProfileManager
               lang={lang}
               profiles={profiles}
               activeId={activeProfileId}
-              maxProfiles={MAX_PROFILES}
+              maxProfiles={fullAccess ? MAX_PROFILES : 1}
               onSelect={handleSelectProfile}
               onSave={handleSaveProfile}
               onDelete={handleDeleteProfile}
-              onAddLocked={() => {}}
+              onAddLocked={() => window.open("https://fzhab.online", "_blank")}
             />
 
             {/* Core Navigation */}
@@ -450,6 +471,7 @@ export default function FzAppShell() {
                   {group.label}
                 </div>
                 {group.list.map((m) => {
+                  const unlocked = unlockedIds.includes(m.id);
                   const active =
                     activeTab.type === "module" && activeTab.moduleId === m.id;
                   return (
@@ -459,11 +481,17 @@ export default function FzAppShell() {
                       className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
                         active
                           ? "bg-amber-500/15 text-amber-200 border border-amber-500/30 font-bold"
-                          : "text-slate-200 hover:bg-white/5"
+                          : unlocked
+                            ? "text-slate-200 hover:bg-white/5"
+                            : "text-slate-500 hover:bg-white/5 hover:text-slate-300"
                       }`}
                     >
                       <span className="truncate">{m.shortTitle[lang]}</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      {unlocked ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-amber-500/70 shrink-0" />
+                      )}
                     </button>
                   );
                 })}
@@ -474,10 +502,31 @@ export default function FzAppShell() {
 
         {/* Main Content Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-32 sm:pb-16 max-w-6xl mx-auto w-full flex flex-col justify-between gap-10">
+          {/* Demo Mode Notice Banner */}
+          {!fullAccess && (
+            <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-amber-100">
+                {lang === "bm"
+                  ? "Mod Demo: 1 daripada 18 modul dibuka (#3 Skrip Viral) untuk ujian percuma. Dapatkan akses penuh semua 18 modul di fzhab.online."
+                  : "Demo Mode: 1 of 18 modules unlocked (#3 Viral Script) for free testing. Get full 18-module access at fzhab.online."}
+              </span>
+              <a
+                href="https://fzhab.online"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition shrink-0"
+              >
+                <span>fzhab.online</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
+
           <div>
             {activeTab.type === "overview" && (
               <OverviewView
                 lang={lang}
+                unlockedIds={unlockedIds}
                 historyCount={historyItems.length}
                 onSelectModule={handleSelectModule}
                 onGoHistory={() => setActiveTab({ type: "history" })}
@@ -488,6 +537,7 @@ export default function FzAppShell() {
               <ModuleWorkspace
                 module={getModuleById(activeTab.moduleId)}
                 lang={lang}
+                unlocked={unlockedIds.includes(activeTab.moduleId)}
                 profile={activeProfile}
                 onSaveHistory={handleSaveHistory}
               />

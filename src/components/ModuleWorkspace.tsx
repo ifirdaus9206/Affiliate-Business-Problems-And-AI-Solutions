@@ -17,6 +17,8 @@ import {
   ChevronUp,
   Download,
   Tag,
+  Lock,
+  ExternalLink,
 } from "lucide-react";
 import {
   AiModuleConfig,
@@ -29,6 +31,7 @@ import { t } from "@/lib/i18n";
 interface ModuleWorkspaceProps {
   module: AiModuleConfig;
   lang: UiLang;
+  unlocked: boolean;
   profile?: { name: string; niche: string };
   onSaveHistory?: (entry: {
     moduleId: number;
@@ -76,6 +79,7 @@ function resizeImageToJpeg(file: File, maxSide = 1280, quality = 0.82): Promise<
 export default function ModuleWorkspace({
   module,
   lang,
+  unlocked,
   profile,
   onSaveHistory,
 }: ModuleWorkspaceProps) {
@@ -235,6 +239,57 @@ export default function ModuleWorkspace({
   }
 
   const hasExplicitAudienceField = module.fields.some((f) => f.key === "targetAudience");
+
+  // Demo Lock Screen (Zero In-App Payment — Directs to fzhab.online for Full Access)
+  if (!unlocked) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-[#14111f] via-[#10101a] to-[#0a0a12] p-6 sm:p-8 relative overflow-hidden">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-xs font-bold text-amber-300">
+              <Lock className="w-3.5 h-3.5" />
+              <span>
+                {lang === "bm"
+                  ? "Modul Berkunci (Paparan Demo)"
+                  : "Locked Module (Demo Preview)"}
+              </span>
+            </div>
+
+            <h1 className="text-2xl font-extrabold text-white">{module.title[lang]}</h1>
+            <p className="text-sm text-amber-200/90 font-medium">{module.problemSolved[lang]}</p>
+            <p className="text-sm text-slate-300">{module.description[lang]}</p>
+
+            <div className="relative rounded-xl border border-white/10 bg-black/50 p-5 overflow-hidden">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-pink-300 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {txt.blurredLabel}
+                </span>
+                <span className="text-[11px] text-slate-400">Fz AI Mode</span>
+              </div>
+              <pre className="text-sm text-slate-200 whitespace-pre-wrap font-sans blur-[4px] select-none pointer-events-none leading-relaxed">
+                {module.blurredPreview[lang]}
+              </pre>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b14] via-[#0b0b14]/60 to-transparent flex items-end justify-center p-4">
+                <a
+                  href="https://fzhab.online"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl fz-gold-gradient px-6 py-3 text-sm font-extrabold text-slate-950 shadow-xl shadow-amber-500/25 hover:brightness-110 transition"
+                >
+                  <Lock className="w-4 h-4" />
+                  {lang === "bm"
+                    ? "Buka Akses Penuh di fzhab.online"
+                    : "Unlock Full Access at fzhab.online"}
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
