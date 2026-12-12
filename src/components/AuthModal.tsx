@@ -135,8 +135,8 @@ export default function AuthModal({ lang, onClose, onAuthSuccess }: AuthModalPro
             </h3>
             <p className="text-xs text-slate-400">
               {lang === "bm"
-                ? "Simpan pelan, baki token, profil kedai & sejarah janaan anda."
-                : "Sync your plan, token balance, store profiles & saved history."}
+                ? "Simpan profil kedai & sejarah janaan AI anda."
+                : "Sync your store profiles & saved AI history."}
             </p>
           </div>
         </div>
@@ -249,8 +249,8 @@ export default function AuthModal({ lang, onClose, onAuthSuccess }: AuthModalPro
                 ? "Log Masuk Sekarang"
                 : "Sign In Now"
               : lang === "bm"
-                ? "Cipta Akaun & Mula Trial"
-                : "Create Account & Start Trial"}
+                ? "Cipta Akaun & Mula"
+                : "Create Account & Start"}
           </button>
         </form>
 

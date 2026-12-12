@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { History, Search, Copy, Check, Trash2, Download, Lock } from "lucide-react";
-import { PLANS, PlanId, UiLang } from "@/lib/plans";
+import { History, Search, Copy, Check, Trash2, Download } from "lucide-react";
+import { UiLang } from "@/lib/plans";
 
 export interface HistoryItem {
   id: string;
@@ -17,25 +17,20 @@ export interface HistoryItem {
 
 interface HistoryViewProps {
   lang: UiLang;
-  currentPlan: PlanId;
   items: HistoryItem[];
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
-  onRequestUpgrade: (planId: PlanId) => void;
 }
 
 export default function HistoryView({
   lang,
-  currentPlan,
   items,
   onDeleteItem,
   onClearAll,
-  onRequestUpgrade,
 }: HistoryViewProps) {
   const [query, setQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(items[0]?.id ?? null);
-  const canExport = PLANS[currentPlan].canExportReports;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,10 +50,6 @@ export default function HistoryView({
   }
 
   function handleExport(item: HistoryItem) {
-    if (!canExport) {
-      onRequestUpgrade("brand");
-      return;
-    }
     const content = `# Fz AI — Modul #${item.moduleId}: ${item.moduleTitle}\nProduk: ${item.productName}\nTarikh: ${new Date(item.createdAt).toLocaleString("ms-MY")}\n\n---\n\n${item.outputText}`;
     const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -84,8 +75,8 @@ export default function HistoryView({
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             {lang === "bm"
-              ? "Buka dan salin semula skrip, SEO atau laporan terdahulu tanpa membazir token."
-              : "Reopen and copy past scripts, SEO or reports anytime without spending extra tokens."}
+              ? "Buka, salin atau eksport semula skrip, SEO dan laporan terdahulu bila-bila masa."
+              : "Reopen, copy or export past scripts, SEO and reports anytime."}
           </p>
         </div>
 
@@ -161,7 +152,7 @@ export default function HistoryView({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-400">
-                      {new Date(item.createdAt).toLocaleString("ms-MY")} • -{item.creditsUsed} Token
+                      {new Date(item.createdAt).toLocaleString("ms-MY")}
                     </p>
                   </div>
 
@@ -173,11 +164,7 @@ export default function HistoryView({
                       onClick={() => handleExport(item)}
                       className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/40 cursor-pointer"
                     >
-                      {canExport ? (
-                        <Download className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <Lock className="w-3 h-3 text-amber-400" />
-                      )}
+                      <Download className="w-3.5 h-3.5 text-emerald-400" />
                       {lang === "bm" ? "Eksport" : "Export"}
                     </button>
                     <button
