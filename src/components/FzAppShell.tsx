@@ -193,12 +193,37 @@ export default function FzAppShell() {
     try {
       const { data: prof } = await supabase
         .from("profiles")
-        .select("store_profiles")
+        .select("plan_id, credits_remaining, store_profiles")
         .eq("id", userId)
         .single();
 
-      if (prof && Array.isArray(prof.store_profiles) && prof.store_profiles.length > 0) {
-        setProfiles(prof.store_profiles as StoreProfile[]);
+      if (prof) {
+        if (
+          !fullAccess &&
+          prof.plan_id &&
+          (prof.plan_id === "trial" ||
+            prof.plan_id === "starter" ||
+            prof.plan_id === "pro" ||
+            prof.plan_id === "brand")
+        ) {
+          setActiveTier(prof.plan_id as PlanId);
+          try {
+            window.localStorage.setItem(ACTIVE_TIER_KEY, prof.plan_id);
+          } catch {
+            /* ignore */
+          }
+        }
+        if (!fullAccess && typeof prof.credits_remaining === "number") {
+          setTokensLeft(Math.max(0, prof.credits_remaining));
+          try {
+            window.localStorage.setItem(TRIAL_TOKENS_KEY, String(Math.max(0, prof.credits_remaining)));
+          } catch {
+            /* ignore */
+          }
+        }
+        if (Array.isArray(prof.store_profiles) && prof.store_profiles.length > 0) {
+          setProfiles(prof.store_profiles as StoreProfile[]);
+        }
       }
 
       const { data: hist } = await supabase
@@ -223,7 +248,7 @@ export default function FzAppShell() {
         );
       }
     } catch {
-      /* ignore sync errors */
+      /* ignore sync errors if schema not yet run */
     }
   }
 
@@ -235,6 +260,14 @@ export default function FzAppShell() {
         window.localStorage.setItem(TRIAL_TOKENS_KEY, String(next));
       } catch {
         /* ignore */
+      }
+      const supabase = getSupabaseBrowser();
+      if (supabase && authUser?.source === "supabase") {
+        supabase
+          .from("profiles")
+          .update({ credits_remaining: next })
+          .eq("id", authUser.id)
+          .then(() => {});
       }
       return next;
     });
@@ -838,6 +871,14 @@ export default function FzAppShell() {
               window.localStorage.setItem(TRIAL_TOKENS_KEY, String(credits));
             } catch {
               /* ignore */
+            }
+            const supabase = getSupabaseBrowser();
+            if (supabase && authUser?.source === "supabase") {
+              supabase
+                .from("profiles")
+                .update({ plan_id: planId, credits_remaining: credits })
+                .eq("id", authUser.id)
+                .then(() => {});
             }
           }}
         />
