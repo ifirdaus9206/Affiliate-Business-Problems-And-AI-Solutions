@@ -119,7 +119,7 @@ export default function AuthModal({ lang, onClose, onAuthSuccess }: AuthModalPro
 
         <div className="flex items-center gap-3">
           <img
-            src="/fz-logo.jpg"
+            src="/fz-icon-v2.jpg"
             alt="Fz AI"
             className="w-11 h-11 rounded-full object-cover border-2 border-amber-400/80"
           />

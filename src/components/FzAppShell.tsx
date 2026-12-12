@@ -305,7 +305,7 @@ export default function FzAppShell() {
               className="flex items-center gap-2.5 cursor-pointer group shrink-0"
             >
               <img
-                src="/fz-logo.jpg"
+                src="/fz-icon-v2.jpg"
                 alt="Bersama Fz Logo"
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400/80 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition"
               />

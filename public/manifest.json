@@ -1,0 +1,23 @@
+{
+  "name": "Fz AI — Bersama Fz",
+  "short_name": "Fz AI",
+  "description": "Bersama Fz Menuju Masa Depan Lebih Baik. 18 Modul AI Mode untuk affiliate & peniaga online Malaysia.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06060b",
+  "theme_color": "#080810",
+  "icons": [
+    {
+      "src": "/fz-icon-v2.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/fz-icon-v2.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
