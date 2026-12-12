@@ -15,13 +15,16 @@ import {
   ExternalLink,
   Clock,
   Coins,
+  KeyRound,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
 import {
   AI_MODULES,
   MODULE_CATEGORIES,
   getModuleById,
 } from "@/lib/modules";
-import { UiLang } from "@/lib/plans";
+import { PLANS, PlanId, UiLang } from "@/lib/plans";
 import { t } from "@/lib/i18n";
 import { getSupabaseBrowser, isSupabaseConfigured } from "@/lib/supabase";
 import OverviewView from "./OverviewView";
@@ -29,6 +32,7 @@ import ModuleWorkspace from "./ModuleWorkspace";
 import ProfileManager, { StoreProfile } from "./ProfileManager";
 import AuthModal, { AuthUser } from "./AuthModal";
 import HistoryView, { HistoryItem } from "./HistoryView";
+import RedeemModal from "./RedeemModal";
 
 type ActiveTab =
   | { type: "overview" }
@@ -47,6 +51,12 @@ const HISTORY_KEY = "fz_ai_history_v1";
 const LOCAL_USER_KEY = "fz_ai_local_user_v1";
 const TRIAL_START_KEY = "fz_free7d_started_at_v2";
 const TRIAL_TOKENS_KEY = "fz_free7d_tokens_v2";
+const ACTIVE_TIER_KEY = "fz_active_tier_v2";
+
+const SUPPORT_PHONE_DISPLAY = "013-484 1298";
+const SUPPORT_TEL_LINK = "tel:+60134841298";
+const SUPPORT_WA_LINK =
+  "https://wa.me/60134841298?text=Hai%20Fz%20AI%2C%20saya%20perlukan%20bantuan%20berkaitan%20app%20Fz%20AI.";
 
 const DEFAULT_PROFILES: StoreProfile[] = [
   { id: "default", name: "Kedai Saya", niche: "" },
@@ -62,9 +72,11 @@ export default function FzAppShell() {
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [redeemModalOpen, setRedeemModalOpen] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
 
-  // Full access (?access=full or ?test=all) vs Public 7-Day Free Trial (5 modules + 20 tokens)
+  // Active tier: "trial" (5 free modules, 20 tokens / 7 days) or paid tier unlocked via fzhab.online code / Supabase
+  const [activeTier, setActiveTier] = useState<PlanId>("trial");
   const [fullAccess, setFullAccess] = useState(false);
   const [tokensLeft, setTokensLeft] = useState<number>(FREE_TRIAL_TOKENS);
   const [trialExpired, setTrialExpired] = useState(false);
@@ -78,9 +90,15 @@ export default function FzAppShell() {
     const dParam = params.get("demo")?.toLowerCase();
     if (tParam === "all" || aParam === "full" || dParam === "all") {
       setFullAccess(true);
+      setActiveTier("brand");
+    } else {
+      const savedTier = window.localStorage.getItem(ACTIVE_TIER_KEY) as PlanId | null;
+      if (savedTier && (savedTier === "starter" || savedTier === "pro" || savedTier === "brand")) {
+        setActiveTier(savedTier);
+      }
     }
 
-    // Load persisted 20 free tokens (never resets on refresh)
+    // Load persisted tokens (never resets on refresh)
     const savedTokens = window.localStorage.getItem(TRIAL_TOKENS_KEY);
     if (savedTokens !== null && !Number.isNaN(Number(savedTokens))) {
       setTokensLeft(Math.max(0, Number(savedTokens)));
@@ -342,14 +360,16 @@ export default function FzAppShell() {
     setMobileOpen(false);
   }
 
-  const unlockedIds = useMemo(
-    () => (fullAccess ? AI_MODULES.map((m) => m.id) : FREE_TRIAL_MODULE_IDS),
-    [fullAccess]
-  );
+  const unlockedIds = useMemo(() => {
+    if (fullAccess) return AI_MODULES.map((m) => m.id);
+    if (activeTier === "trial") return FREE_TRIAL_MODULE_IDS;
+    return PLANS[activeTier].unlockedModules;
+  }, [fullAccess, activeTier]);
 
+  const maxTierTokens = activeTier === "trial" ? FREE_TRIAL_TOKENS : PLANS[activeTier].credits;
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const txt = t(lang);
-  const tokenPct = Math.max(0, Math.min(100, (tokensLeft / FREE_TRIAL_TOKENS) * 100));
+  const tokenPct = Math.max(0, Math.min(100, (tokensLeft / Math.max(1, maxTierTokens)) * 100));
   const isLowTokens = !fullAccess && tokensLeft <= 6;
 
   const filteredSidebarModules = useMemo(() => {
@@ -412,15 +432,24 @@ export default function FzAppShell() {
               </span>
             </div>
 
-            <a
-              href="https://fzhab.online"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition shrink-0"
-            >
-              <span>{lang === "bm" ? "Buka Semua 18 Modul" : "Unlock All 18 Modules"}</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setRedeemModalOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25 transition cursor-pointer shrink-0"
+              >
+                <KeyRound className="w-3 h-3" />
+                <span>{lang === "bm" ? "Kod Akses" : "Access Code"}</span>
+              </button>
+              <a
+                href="https://fzhab.online"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg fz-gold-gradient px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition shrink-0"
+              >
+                <span>{lang === "bm" ? "Buka Semua 18 Modul" : "Unlock All 18 Modules"}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         </div>
       )}
@@ -641,16 +670,20 @@ export default function FzAppShell() {
             ))}
           </div>
 
-          {/* Sidebar Psychology Token Meter (20 Free Tokens / 7 Days) */}
-          {!fullAccess && (
-            <div className="p-3.5 border-t border-white/10">
+          {/* Sidebar Support + Token Meter */}
+          <div className="p-3.5 border-t border-white/10 space-y-2.5">
+            {!fullAccess && (
               <div className="rounded-xl border border-white/10 bg-[#10101a] p-3 space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400">
-                    {lang === "bm" ? "Baki Token Percuma" : "Free Tokens Left"}
+                    {activeTier === "trial"
+                      ? lang === "bm"
+                        ? "Baki Token Percuma"
+                        : "Free Tokens Left"
+                      : `${PLANS[activeTier].name[lang]}`}
                   </span>
                   <span className="font-bold text-white">
-                    {tokensLeft} / {FREE_TRIAL_TOKENS}
+                    {tokensLeft} / {maxTierTokens}
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
@@ -664,22 +697,56 @@ export default function FzAppShell() {
                 {isLowTokens && (
                   <p className="text-[11px] text-rose-300 font-semibold leading-snug">
                     {lang === "bm"
-                      ? "Token percuma hampir habis! Teruskan akses penuh di fzhab.online."
-                      : "Free tokens running low! Continue full access at fzhab.online."}
+                      ? "Token hampir habis! Teruskan akses penuh di fzhab.online."
+                      : "Tokens running low! Continue full access at fzhab.online."}
                   </p>
                 )}
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => setRedeemModalOpen(true)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/10 py-1.5 text-[10px] font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+                  >
+                    <KeyRound className="w-3 h-3" />
+                    <span>{lang === "bm" ? "Kod Akses" : "Code"}</span>
+                  </button>
+                  <a
+                    href="https://fzhab.online"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg fz-gold-gradient py-1.5 text-[10px] font-extrabold text-slate-950 hover:brightness-110 transition"
+                  >
+                    <span>fzhab.online</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Direct WhatsApp / Call Support Card (013-484 1298) */}
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/25 p-3 space-y-2">
+              <p className="text-[11px] font-bold text-emerald-300">
+                {lang === "bm" ? "Ada Masalah Di App?" : "Need Help With The App?"}
+              </p>
+              <div className="flex gap-1.5">
                 <a
-                  href="https://fzhab.online"
+                  href={SUPPORT_WA_LINK}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-1 rounded-lg fz-gold-gradient py-1.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110 transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-emerald-400 transition"
                 >
-                  <span>{lang === "bm" ? "Buka Penuh di fzhab.online" : "Unlock at fzhab.online"}</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={SUPPORT_TEL_LINK}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/20 transition"
+                >
+                  <Phone className="w-3 h-3" />
+                  <span>{SUPPORT_PHONE_DISPLAY}</span>
                 </a>
               </div>
             </div>
-          )}
+          </div>
         </aside>
 
         {/* Main Content Viewport */}
@@ -691,7 +758,7 @@ export default function FzAppShell() {
                 unlockedIds={unlockedIds}
                 fullAccess={fullAccess}
                 tokensLeft={tokensLeft}
-                maxTokens={FREE_TRIAL_TOKENS}
+                maxTokens={maxTierTokens}
                 trialRemainingText={trialRemainingText}
                 historyCount={historyItems.length}
                 onSelectModule={handleSelectModule}
@@ -706,8 +773,8 @@ export default function FzAppShell() {
                 unlocked={unlockedIds.includes(activeTab.moduleId)}
                 fullAccess={fullAccess}
                 tokensLeft={tokensLeft}
-                maxTokens={FREE_TRIAL_TOKENS}
-                trialExpired={trialExpired}
+                maxTokens={maxTierTokens}
+                trialExpired={activeTier === "trial" && trialExpired}
                 profile={activeProfile}
                 onConsumeTokens={handleConsumeTokens}
                 onSaveHistory={handleSaveHistory}
@@ -725,7 +792,7 @@ export default function FzAppShell() {
             )}
           </div>
 
-          {/* Clean Contact Footer */}
+          {/* Clean Contact Footer with WhatsApp & Phone 013-484 1298 */}
           <footer className="border-t border-white/10 pt-6 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="font-bold text-amber-300">Fz AI — {txt.tagline}</p>
@@ -735,25 +802,46 @@ export default function FzAppShell() {
                   : "18 AI Mode Modules for Malaysian TikTok Shop, Shopee affiliates & SME sellers."}
               </p>
             </div>
-            <div className="text-left sm:text-right space-y-0.5">
-              <p>
-                Portal Rasmi:{" "}
-                <a
-                  href="https://fzhab.online"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-amber-300 hover:underline font-semibold"
-                >
-                  fzhab.online
-                </a>
-              </p>
-              <p className="text-[11px] text-slate-500">
-                © {new Date().getFullYear()} Bersama Fz. All rights reserved.
-              </p>
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <a
+                href={SUPPORT_WA_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp Bantuan ({SUPPORT_PHONE_DISPLAY})</span>
+              </a>
+              <a
+                href={SUPPORT_TEL_LINK}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-slate-200 hover:border-amber-400/50 transition"
+              >
+                <Phone className="w-3.5 h-3.5 text-amber-400" />
+                <span>{lang === "bm" ? "Hubungi" : "Call"}</span>
+              </a>
             </div>
           </footer>
         </main>
       </div>
+
+      {/* Redeem Plan Access Code Modal */}
+      {redeemModalOpen && (
+        <RedeemModal
+          lang={lang}
+          userId={authUser?.id}
+          onClose={() => setRedeemModalOpen(false)}
+          onUnlocked={(planId, credits) => {
+            setActiveTier(planId);
+            setTokensLeft(credits);
+            try {
+              window.localStorage.setItem(ACTIVE_TIER_KEY, planId);
+              window.localStorage.setItem(TRIAL_TOKENS_KEY, String(credits));
+            } catch {
+              /* ignore */
+            }
+          }}
+        />
+      )}
 
       {/* Auth Modal */}
       {authModalOpen && (
