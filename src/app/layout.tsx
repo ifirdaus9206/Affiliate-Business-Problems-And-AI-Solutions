@@ -7,9 +7,12 @@ export const metadata: Metadata = {
     "Bersama Fz Menuju Masa Depan Lebih Baik. 18 Modul AI Mode untuk selesaikan masalah affiliate barangan & peniaga e-dagang Malaysia.",
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/fz-icon-v2.jpg", type: "image/jpeg" }],
-    shortcut: "/fz-icon-v2.jpg",
-    apple: [{ url: "/fz-icon-v2.jpg", type: "image/jpeg" }],
+    icon: [
+      { url: "/fz-icon-192-v3.png", sizes: "192x192", type: "image/png" },
+      { url: "/fz-icon-v3.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/fz-icon-192-v3.png",
+    apple: [{ url: "/fz-icon-v3.png", sizes: "512x512", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
